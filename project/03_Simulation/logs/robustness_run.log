@@ -1,0 +1,11 @@
+== Part A: cloud outage ==
+-- baseline traffic (cloud up)
+cloud measurements after baseline: 66
+-- killing cloud API ...
+rows spooled while cloud down: 75
+-- restarting cloud API ...
+waiting for the 30 s flush cycle ...
+cloud measurements after recovery: 141 (delta 75, spool left: 0)
+== Part B: broker outage ==
+[emu] done: {"sent": 149, "alerts": 0, "verdicts": 149, "reconnects": 5, "errors": 0}
+== done; logs in /home/work/.openclaw/workspace/swarmsense/03_Simulation/logs ==

@@ -1,0 +1,2 @@
+[fog] starting, broker=broker.emqx.io:1883, cloud=http://127.0.0.1:8000, model=yes
+[fog] subscribed m2i2a/equipe07/edge/# -> http://127.0.0.1:8000

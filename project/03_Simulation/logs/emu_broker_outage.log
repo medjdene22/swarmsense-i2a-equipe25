@@ -1,0 +1,6 @@
+[emu]    10s  sent=50  alerts=0  verdicts=50  reconnects=0  errors=0  (5.0 msg/s, 11 bytes/min avg payload)
+[emu]    20s  sent=100  alerts=0  verdicts=100  reconnects=0  errors=0  (5.0 msg/s, 11 bytes/min avg payload)
+[emu]    30s  sent=100  alerts=0  verdicts=100  reconnects=0  errors=0  (3.3 msg/s, 8 bytes/min avg payload)
+[emu]    40s  sent=149  alerts=0  verdicts=149  reconnects=5  errors=0  (3.7 msg/s, 9 bytes/min avg payload)
+[emu]    50s  sent=149  alerts=0  verdicts=149  reconnects=5  errors=0  (3.0 msg/s, 7 bytes/min avg payload)
+[emu] done: {"sent": 149, "alerts": 0, "verdicts": 149, "reconnects": 5, "errors": 0}

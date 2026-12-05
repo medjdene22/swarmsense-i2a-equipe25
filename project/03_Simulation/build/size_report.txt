@@ -1,0 +1,10 @@
+Retrieving maximum program size .pio/build/esp32dev/firmware.elf
+Checking size .pio/build/esp32dev/firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [=         ]   8.5% (used 27848 bytes from 327680 bytes)
+Flash: [====      ]  45.0% (used 589181 bytes from 1310720 bytes)
+========================= [SUCCESS] Took 132.25 seconds =========================
+
+# Rebuilt 2026-12-05 from current sources (model.h + test_data.h NS=300,
+# config.h MQTT_TLS=1). Previous 30.1% figure was an older binary built
+# before the TLS/MQTT additions; both fit the default ESP32 app partition.

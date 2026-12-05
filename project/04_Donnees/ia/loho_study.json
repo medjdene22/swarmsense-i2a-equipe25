@@ -1,0 +1,25 @@
+{
+  "row_split_random": {
+    "accuracy_mean": 0.8500926026800305,
+    "accuracy_std": 0.0,
+    "f1_macro_mean": 0.2687671335954813,
+    "f1_macro_std": 0.0,
+    "folds": 1
+  },
+  "leave_one_hive_out": {
+    "accuracy_mean": 0.8157386792521154,
+    "accuracy_std": 0.19505210113201066,
+    "f1_macro_mean": 0.3668170893672743,
+    "f1_macro_std": 0.27388685837067084,
+    "folds": 55
+  },
+  "leave_one_apiary_out": {
+    "accuracy_mean": 0.821628463058347,
+    "accuracy_std": 0.15496214764352015,
+    "f1_macro_mean": 0.3387085673651054,
+    "f1_macro_std": 0.24287999256563753,
+    "folds": 36
+  },
+  "drop_row_to_loho_acc": 0.0343539234279151,
+  "drop_row_to_loao_acc": 0.028464139621683482
+}

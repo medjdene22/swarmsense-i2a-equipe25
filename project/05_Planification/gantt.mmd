@@ -1,0 +1,63 @@
+%% SwarmSense – Gantt chart (source file for 05_Planification)
+%% Mermaid syntax: render at https://mermaid.live or with mmdc
+%% Initial version, Milestone 1; final version will add "actual" bars and
+%% a planned-vs-actual deviation paragraph (spec §6).
+
+gantt
+    title SwarmSense – project plan (1 Nov 2026 – 14 Jan 2027)
+    dateFormat YYYY-MM-DD
+    axisFormat %d/%m
+
+    section WP1 Scoping
+    Team registration form (Annex A)        :milestone, m0, 2026-11-01, 0d
+    Problem statement & use cases           :a1, 2026-11-01, 7d
+    State of the art (10+ refs)             :a2, after a1, 7d
+    Milestone 1 project sheet               :milestone, m1, 2026-11-15, 0d
+
+    section WP2 Architecture
+    Edge/Fog/Cloud design & diagrams        :b1, 2026-11-15, 12d
+    Topic/QoS/security design               :b2, after b1, 5d
+    Milestone 2 architecture + prototype    :milestone, m2, 2026-12-06, 0d
+
+    section WP3 Firmware & sensors
+    Wokwi project + wiring                  :c1, 2026-11-16, 10d
+    FreeRTOS tasks + queues + timer         :c2, after c1, 8d
+    Sensor preprocessing + JSON             :c3, after c1, 8d
+
+    section WP4 Communication
+    Mosquitto + ACL/TLS setup               :d1, 2026-11-29, 10d
+    Fog service + REST to cloud             :d2, after d1, 8d
+    Outage & robustness tests               :d3, after d2, 4d
+
+    section WP5 Storage & dashboard
+    SQLite/Influx + Node-RED/Grafana        :e1, 2026-11-29, 14d
+
+    section WP6 AI
+    Dataset download & preparation          :f1, 2026-11-22, 10d
+    Edge tree training + export (model.h)   :f2, after f1, 7d
+    Fog LSTM/GBM + peer-relative score      :f3, after f2, 8d
+    Compression (quantize/prune) study      :f4, after f3, 5d
+    Milestone 3 working AI + MQTT           :milestone, m3, 2026-12-20, 0d
+
+    section WP7 Experiments
+    S1/S2/S3 + cascade comparison           :g1, 2026-12-13, 12d
+    Latency/energy/cost measurements        :g2, after g1, 5d
+
+    section WP8 Report & delivery
+    Report writing                          :h1, 2026-12-13, 18d
+    Video + README + repo cleanup           :h2, 2026-12-22, 10d
+    Final ZIP submission                    :milestone, m4, 2027-01-03, 0d
+
+    section WP10 Demo
+    Demonstration preparation               :i1, 2026-12-27, 12d
+    Live demonstrations                     :milestone, m5, 2027-01-14, 0d
+
+    section Critical path
+    a1 :crit, 2026-11-01, 7d
+    b1 :crit, 2026-11-15, 12d
+    c1 :crit, 2026-11-16, 10d
+    f1 :crit, 2026-11-22, 10d
+    f2 :crit, 2026-12-02, 7d
+    f3 :crit, 2026-12-09, 8d
+    g1 :crit, 2026-12-17, 12d
+    h1 :crit, 2026-12-13, 18d

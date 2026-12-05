@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "author": "SwarmSense - Equipe XX (M2 I2A)",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+
+    { "type": "wokwi-dht22", "id": "dht1", "top": -120, "left": -220,
+      "attrs": { "temperature": "24", "humidity": "55" } },
+
+    { "type": "wokwi-ds18b20", "id": "ds1", "top": -120, "left": 120,
+      "attrs": { "temperature": "34.5", "deviceID": "0a1b2c3d4e01", "familyCode": "28" } },
+    { "type": "wokwi-ds18b20", "id": "ds2", "top": -40, "left": 120,
+      "attrs": { "temperature": "35.0", "deviceID": "0a1b2c3d4e02", "familyCode": "28" } },
+    { "type": "wokwi-ds18b20", "id": "ds3", "top": 40, "left": 120,
+      "attrs": { "temperature": "35.2", "deviceID": "0a1b2c3d4e03", "familyCode": "28" } },
+    { "type": "wokwi-ds18b20", "id": "ds4", "top": 120, "left": 120,
+      "attrs": { "temperature": "34.8", "deviceID": "0a1b2c3d4e04", "familyCode": "28" } },
+    { "type": "wokwi-ds18b20", "id": "ds5", "top": 200, "left": 120,
+      "attrs": { "temperature": "33.9", "deviceID": "0a1b2c3d4e05", "familyCode": "28" } },
+    { "type": "wokwi-ds18b20", "id": "dso", "top": 280, "left": 120,
+      "attrs": { "temperature": "18.0", "deviceID": "0a1b2c3d4e06", "familyCode": "28" } },
+
+    { "type": "wokwi-hx711", "id": "hx1", "top": -120, "left": -420,
+      "attrs": { "type": "50kg" } },
+
+    { "type": "wokwi-resistor", "id": "r1", "top": -240, "left": 60,
+      "attrs": { "value": "4.7k" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "esp:3V3", "r1:1", "red", [] ],
+    [ "r1:2", "esp:25", "green", [] ],
+
+    [ "esp:25", "ds1:DQ", "green", [] ],
+    [ "esp:25", "ds2:DQ", "green", [] ],
+    [ "esp:25", "ds3:DQ", "green", [] ],
+    [ "esp:25", "ds4:DQ", "green", [] ],
+    [ "esp:25", "ds5:DQ", "green", [] ],
+    [ "esp:25", "dso:DQ", "green", [] ],
+
+    [ "esp:3V3", "ds1:VCC", "red", [] ],
+    [ "esp:3V3", "ds2:VCC", "red", [] ],
+    [ "esp:3V3", "ds3:VCC", "red", [] ],
+    [ "esp:3V3", "ds4:VCC", "red", [] ],
+    [ "esp:3V3", "ds5:VCC", "red", [] ],
+    [ "esp:3V3", "dso:VCC", "red", [] ],
+
+    [ "esp:GND.1", "ds1:GND", "black", [] ],
+    [ "esp:GND.1", "ds2:GND", "black", [] ],
+    [ "esp:GND.1", "ds3:GND", "black", [] ],
+    [ "esp:GND.1", "ds4:GND", "black", [] ],
+    [ "esp:GND.1", "ds5:GND", "black", [] ],
+    [ "esp:GND.1", "dso:GND", "black", [] ],
+
+    [ "esp:26", "dht1:SDA", "blue", [] ],
+    [ "esp:3V3", "dht1:VCC", "red", [] ],
+    [ "esp:GND.1", "dht1:GND", "black", [] ],
+
+    [ "esp:32", "hx1:DT", "orange", [] ],
+    [ "esp:33", "hx1:SCK", "yellow", [] ],
+    [ "esp:3V3", "hx1:VCC", "red", [] ],
+    [ "esp:GND.2", "hx1:GND", "black", [] ]
+  ]
+}

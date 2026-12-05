@@ -1,0 +1,79 @@
+{
+  "quality_test_hives": {
+    "S3_edge_tree": {
+      "accuracy": 0.9221681723419041,
+      "f1_macro": 0.48975859546452083
+    },
+    "S2_fog_hgb": {
+      "accuracy": 0.9205466759323604,
+      "f1_macro": 0.5036420675885201
+    },
+    "S1_cloud_hgb": {
+      "accuracy": 0.9205466759323604,
+      "f1_macro": 0.5036420675885201
+    }
+  },
+  "test_hives": [
+    4,
+    9,
+    13
+  ],
+  "network": {
+    "label": "[M]",
+    "telemetry_bytes": 138,
+    "alert_bytes": 101,
+    "escalate_bytes": 100,
+    "per_minute": {
+      "S1_all_cloud": 138,
+      "S2_fog": 138,
+      "S3_edge": 0,
+      "S4_cascade": 9
+    }
+  },
+  "energy": {
+    "label": "[E]",
+    "assumptions": "ESP32 datasheet: TX 160 mA, CPU 45 mA, deep-sleep 10 uA; 1 s sample, 50 ms publish",
+    "mAh_per_day": {
+      "fixed_1s_1min_publish": 1211.4285714285716,
+      "adaptive_calm_15s": 85.02319999999999,
+      "adaptive_burst_100ms": 1211.4285714285716
+    }
+  },
+  "cost": {
+    "label": "[E]",
+    "bom_DA": {
+      "ESP32 dev board": 1200,
+      "6x DS18B20": 1800,
+      "BME280": 600,
+      "HX711 + load cell 50kg": 2500,
+      "power + enclosure": 1500
+    },
+    "edge_node_total_DA": 7600,
+    "fog_gateway_DA": 25000,
+    "cloud_per_year_DA": 0,
+    "note": "cloud = free tier / institutional VM in the simulation"
+  },
+  "edge_model_flash_bytes": 42124,
+  "edge_inference_us": {
+    "label": "[I]",
+    "pc_mean_us": 538.255409999806,
+    "esp32_estimate_us": 4306.043279998448,
+    "scaling": "PC -> ESP32 @240MHz, x8 factor assumed"
+  },
+  "mqtt_rtt": {
+    "label": "[M]",
+    "broker": "broker.emqx.io",
+    "n_ok": 100,
+    "n_sent": 100,
+    "mean_ms": 172.76993090000076,
+    "std_ms": 1.6253232642949003
+  },
+  "rest_latency": {
+    "label": "[M]",
+    "url": "http://127.0.0.1:8000/api/measurements",
+    "n_ok": 100,
+    "n_sent": 100,
+    "mean_ms": 69.1800186599977,
+    "std_ms": 13.520760975136259
+  }
+}

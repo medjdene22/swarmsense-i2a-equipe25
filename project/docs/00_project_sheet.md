@@ -1,0 +1,85 @@
+# Project sheet — SwarmSense (Milestone 1 content, kept current)
+
+## Identity
+
+| Field | Value |
+|---|---|
+| Team | Equipe XX (4–6 members, see `00_Equipe/`) |
+| Title | **SwarmSense** — an Edge–Fog–Cloud AIoT system for early swarm warning and colony-state monitoring |
+| Domain | Precision agriculture (apiculture) |
+| Track | Research (optional startup file) |
+| Hardware | Simulation only (Wokwi), real hardware optional |
+
+## Problem
+
+Beekeepers report unprecedented colony losses. Two failure modes dominate:
+
+1. **Swarming** — a new queen hatches and up to a third of the colony leaves.
+   Inspections are weekly at best, so queen cells are found too late and swarm
+   events are missed or imprecisely dated.
+2. **Slow collapse** — disease, queen loss, forage dearth: visible only when it
+   is already advanced.
+
+Target users: hobbyist and professional beekeepers (Germany: ~100k+ colonies in
+citizen-science projects alone), bee-health advisors, researchers.
+
+## Idea
+
+A low-cost hive kit (5 internal DS18B20 probes, outside climate, HX711 scale —
+mirroring the real BeeObserver kit) plus a three-layer AI chain that turns raw
+signals into warnings with different horizons:
+
+- **Edge** (ESP32): TinyML decision tree on 60-min window features → instant
+  local decision + explainable alert ("−1.2 kg in 8 min, centre temperature
+  fell"), adaptive sampling to save energy.
+- **Fog** (Docker gateway): multi-hive fusion, **peer-relative anomaly
+  detection** (a hive deviating from its apiary neighbours under the same
+  weather is suspicious — confounders cancel), 2–5 day warnings, offline buffer.
+- **Cloud** (FastAPI): retraining, model versioning, drift detection (load-cell
+  drift recalibrated from stable night-time weight), apiary dashboard.
+
+Innovation points: hive-independent validation (leave-one-hive-out — a gap
+flagged in the literature), brood-nest thermal profile (5 probes: centre-margin
+gradient and its variance), weight decomposition (beekeeper jumps vs forager
+flux vs trend), cascaded inference (clear cases stay on the Edge).
+
+## Data
+
+Senger et al. (2023), *Data in Brief* 52:110015 — 78 colonies, Germany,
+2019–2022, minute/hourly/daily + raw 5–10 s, merged inspection events
+(queen cell, swarm, feeding, harvest, treatment, death). Zenodo 10407693.
+Plus a synthetic fallback generator with the same schema for pipeline testing.
+
+## Preliminary state of the art (to complete to ≥10 references in the report)
+
+- **Dataset & citizen science:** Senger, Gruber, Kluss, Johannsen (2023),
+  *Weight, temperature and humidity sensor data of honey bee colonies in
+  Germany, 2019–2022*, Data in Brief 52:110015. DOI 10.1016/j.dib.2023.110015
+- **Precision apiculture / hive monitoring:** Zacepins et al. (University of
+  Latvia) — remote hive monitoring and temperature-based colony state
+  *(verify exact references on Google Scholar before citing)*
+- **Swarm detection from hive weight/scale data:** literature on daily weight
+  curves and step-drop signatures *(team to pin exact citations — the M2
+  report will carry the final list of 10+)*
+- **TinyML on microcontrollers:** TensorFlow Lite Micro / emlearn / micromlgen
+  / Edge Impulse (tool docs, cited as software references)
+- **Edge–Fog–Cloud AIoT architectures:** survey literature on inference
+  placement and dynamic offloading *(team selection)*
+
+> Rule: every citation must be real and verifiable — placeholders above must be
+> replaced before submission (academic integrity, spec §9).
+
+## Requirements embedded in the design
+
+E1 problem/constraints · E2 FreeRTOS 3 tasks · E3 3 sensors + JSON ·
+E4 Edge–Fog–Cloud diagram · E5 MQTT+REST+security · E6 storage+dashboard ·
+E7 AI per layer + S1/S2/S3 comparison · E8 reproducible simulation.
+
+## Risks
+
+| Risk | Mitigation |
+|---|---|
+| Swarm events rare (class imbalance) | balanced replay set, macro-F1 reported, pre/imminent windows from event subsets |
+| Simulation timing unreliable | label [I] in report, method stated (Annex F.7) |
+| Public broker flaky | own Mosquitto via Docker/tunnel for the demo + ACL/TLS evidence |
+| Zenodo download blocked | retry loop; schema-ready pipeline; synthetic fallback declared |

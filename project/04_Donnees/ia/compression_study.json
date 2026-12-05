@@ -1,0 +1,50 @@
+[
+  {
+    "model": "DT depth4",
+    "accuracy": 0.8822218711806913,
+    "f1_macro": 0.24323479398151823,
+    "pc_infer_us": 0.05349187292648254,
+    "esp32_infer_us_est": 0.4279349834118603,
+    "model_h_bytes": 1734
+  },
+  {
+    "model": "DT depth6 (baseline)",
+    "accuracy": 0.8823133267374478,
+    "f1_macro": 0.24481804408472443,
+    "pc_infer_us": 0.05611190834464186,
+    "esp32_infer_us_est": 0.44889526675713487,
+    "model_h_bytes": 5058
+  },
+  {
+    "model": "RF 4x depth4",
+    "accuracy": 0.8904611854302984,
+    "f1_macro": 0.24619806850129314,
+    "pc_infer_us": 0.0734396019189035,
+    "esp32_infer_us_est": 0.587516815351228,
+    "model_h_bytes": 10195
+  },
+  {
+    "model": "RF 8x depth6 (current edge)",
+    "accuracy": 0.9029490259983205,
+    "f1_macro": 0.25556547112962286,
+    "pc_infer_us": 0.14337332989609541,
+    "esp32_infer_us_est": 1.1469866391687633,
+    "model_h_bytes": 66974
+  },
+  {
+    "model": "RF 16x depth8",
+    "accuracy": 0.904088063387015,
+    "f1_macro": 0.26109590178087544,
+    "pc_infer_us": 0.2560384279615827,
+    "esp32_infer_us_est": 2.0483074236926617,
+    "model_h_bytes": 357183
+  },
+  {
+    "model": "RF 8x depth6, int8 thresholds",
+    "accuracy": 0.9024917482145381,
+    "f1_macro": 0.2549441742621315,
+    "pc_infer_us": 0.14136580559900866,
+    "esp32_infer_us_est": 1.1309264447920693,
+    "model_h_bytes": 64753
+  }
+]

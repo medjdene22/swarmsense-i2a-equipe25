@@ -1,0 +1,95 @@
+Bees Colony State Project
+
+title: SwarmSense, an Edge–Fog–Cloud AIoT system for early swarm warning and colony-state monitoring.
+
+Swarm detection
+
+Data: 
+
+Senger et al., Germany (Zenodo 10407693) dataset :
+
+	have 78 colonies each with five inside temperature probes, an outside probe, humidity and pressure from a BME280, and a scale. Data is available raw at 5–10 s, or aggregated per minute, hour or day
+ships ready-made subsets: three-month windows before a swarming or death event
+limitation is that inspection intervals differ between beekeepers, so a swarm can be missed or imprecisely dated
+
+The sensor columns are 5 inner temperatures (t_i_1–t_i_5), outside temperature (t_o), humidity (h), pressure (p) and weight (weight_kg).
+Cleaned variants are available (weight_kg_noOutlier, weight_delta_noOutlier), in 1-minute, hourly and daily versions.
+
+Cleaning already done: sensor-failure values were removed, and weight changes above 0.3 kg per minute (caused by beekeeper activity) were corrected out. Keep the raw weight too, because a swarm departure is itself a sudden drop and the corrected column may hide it.
+
+from more than 2,600 inspections  six events are merged into the data: queen cell, swarm, feeding, honey harvest, treatment, and colony death
+
+Splits (no leakage): split by hive key, never by row. Use leave-one-hive-out cross-validation, and keep a held-out set of whole hives for the final test. Drop any overlapping windows from the same hive.
+
+
+
+------------------------------------------------------------------------------------------------------------
+
+Simulation:
+
+	Edge in Wokwi: it supports DHT22, DS18B20, and the HX711 load cell amplifier, and the HX711 load value can be set through automation scenarios. The real Senger kit uses an ESP32 board, DS18B20 probes, a BME280 and an HX711 load cell, so your simulated node mirrors a real design.\
+instead of hand-set sliders, convert Senger excerpts (swarm and non-swarm windows) into test_data.h. The simulated ESP32 replays them and computes its own accuracy [M]
+Many hives: use Python/paho-mqtt emulated nodes (option E) to simulate a 20-hive apiary, plus load and broker-failure tests
+
+
+-------------------------------------------------------------------------------------------------------------
+
+Architecture:
+
+Edge (ESP32)	: Small decision tree (micromlgen/emlearn) on windowed features		: Real-time, hours
+
+Fog (Docker)	: LSTM or gradient boosting fusing hives , buffers on outages		: Late warning, 2–5 days
+
+Cloud (FastAPI) : Retraining, model versioning, drift detection, apiary-level dashboard	: Early/seasonal, 10+ days
+
+file:///home/imad/Downloads/hive_guard_edge_fog_cloud_architecture.svg
+
+file:///home/imad/Downloads/swarmsense_edge_fog_cloud_architecture.svg
+
+How data moves through it:
+
+ 
+-------------------------------------------------------------------------------------------------------------
+
+Innovation ideas:
+
+Hive-independent validation : A systematic review calls for hive-independent validation, Run leave-one-hive-out and leave-one-apiary-out evaluations and show how much accuracy drops
+
+Peer-relative anomaly detection : Compare each hive to its neighbours in the same apiary under identical weather, Weather confounds largely cancel, and no labels are needed. A hive that drifts away from its siblings is suspicious
+
+Brood-nest thermal profile :  Senger has five probes per hive. Test whether the centre-to-margin gradient and its variance track brood-nest shrinkage before swarming or queen loss. This is a hypothesis to test, not an established result.
+ 
+Weight decomposition : Separate beekeeper manipulation jumps, the daily forager flux and the slow trend. Forager flux may proxy population, and a swarm shows up as a midday step-drop.
+
+--------------------------------------------------------------------------------------------------------------------
+
+AIoT/system contributions: 
+
+Cascaded inference (dynamic offloading): The Edge tree handles clear cases. Ambiguous windows go to the Fog LSTM. Measure bytes/min, latency and energy against all-Cloud and all-Edge.
+
+Adaptive sampling : Sample slowly when calm, and burst when the anomaly score rises or during swarm season. Estimate the energy saving [E] using the F.7 method.
+
+Drift detection and auto-recalibration: Handle seasonal drift and load-cell drift, for example by using stable night-time weight to recalibrate. Link it to your retraining criterion (4.3)
+
+Explainable alerts : The Edge sends a message such as "−1.2 kg in 8 min at 12:40, centre temperature fell" via a retained MQTT message, ready for a Telegram or SMS bridge.
+
+
+------------------------------------------------------------------------------------------------------------------
+
+Label design:
+
+Swarm model: normal, pre-swarm (a window before the event), imminent, and post-swarm.
+Colony-state model: normal, honey flow, collapse risk.
+Nuisance mask: feeding, treatment and harvest events (these cause weight and temperature changes that are not colony signals).
+
+
+S1/S2/S3 comparison: all-Cloud sends raw minute data over REST, Fog-only runs the heavier model locally, and Edge-only runs the tiny tree. Then add a hybrid cascade, where the Edge handles clear cases and passes ambiguous windows up. Measure F1, lead time before the event, false alarms per hive-month, latency over at least 100 repetitions, bytes per minute, RAM and Flash, robustness (docker stop on the broker), energy [E] and cost [E].
+
+
+
+
+
+
+
+
+https://claude.ai/share/3f1359f5-1976-4171-a7d7-135e39219a94

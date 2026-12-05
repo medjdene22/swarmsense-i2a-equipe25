@@ -1,0 +1,72 @@
+{
+  "title": "SwarmSense – apiary dashboard",
+  "uid": "swarmsense-apiary",
+  "tags": ["swarmsense", "bee"],
+  "timezone": "browser",
+  "refresh": "1m",
+  "templating": {
+    "list": [
+      {
+        "name": "hive",
+        "type": "query",
+        "datasource": "InfluxDB",
+        "query": "SHOW TAG VALUES FROM measurements WITH KEY = hive",
+        "multi": true,
+        "includeAll": true
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "hive weight (kg) – swarm shows as mid-day step drop",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": "InfluxDB",
+      "targets": [
+        { "refId": "A", "query": "SELECT last(weight) FROM measurements WHERE hive =~ /^$hive$/ GROUP BY time(1m), hive" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "brood-nest centre temperature + centre-margin gradient",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": "InfluxDB",
+      "targets": [
+        { "refId": "A", "query": "SELECT mean(t_center) FROM measurements WHERE hive =~ /^$hive$/ GROUP BY time(5m), hive" },
+        { "refId": "B", "query": "SELECT mean(grad) FROM measurements WHERE hive =~ /^$hive$/ GROUP BY time(5m), hive" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "peer-relative weight deviation (apiary median = 0)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": "InfluxDB",
+      "targets": [
+        { "refId": "A", "query": "SELECT mean(peer_dev_w) FROM verdicts WHERE hive =~ /^$hive$/ GROUP BY time(15m), hive" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "alerts (last 24 h)",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 8 },
+      "datasource": "InfluxDB",
+      "targets": [
+        { "refId": "A", "query": "SELECT count(class) FROM alerts WHERE time > now() - 24h" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "model version (fog)",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 8 },
+      "datasource": "InfluxDB",
+      "targets": [
+        { "refId": "A", "query": "SELECT last(model) FROM verdicts" }
+      ]
+    }
+  ]
+}

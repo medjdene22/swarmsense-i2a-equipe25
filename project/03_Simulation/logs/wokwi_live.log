@@ -1,0 +1,38 @@
+# ===========================================================================
+# Wokwi simulation - REPLAY_MODE = 0 (live path) serial proof
+# Date: 2026-12-05
+#
+# Same fixed diagram (board-esp32-devkit-c-v4). Scratch build only:
+# config.h REPLAY_MODE set to 0 (repo config.h left at REPLAY_MODE 1).
+# Flash 83.0% (1,088,119 / 1,310,720 B) - fits the default app partition.
+#
+# Command (run from project/03_Simulation):
+#   WOKWI_CLI_TOKEN=<token> wokwi-cli . \
+#     --elf <scratch>/firmware.elf \
+#     --diagram-file ../edge/wokwi/diagram.json \
+#     --timeout 120000
+#
+# Note: taskAcq slows to SAMPLE_MS_MAX=15 s once g_anomaly==0, so the first
+# [infer] line (needs 60 samples ≈ 15 min) is beyond this 2-min capture.
+# Serial itself is confirmed flowing.
+# ===========================================================================
+
+Wokwi CLI v0.29.1 (0aa185144b92)
+Connected to Wokwi Simulation API 1.0.0-20261126-gb061761c
+Starting simulation...
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:1156
+load:0x40078000,len:11456
+ho 0 tail 12 room 4
+load:0x40080400,len:2972
+entry 0x400805dc
+
+=== SwarmSense edge node ===
+[wifi] connected, ip=10.13.37.2
+[mqtt] TLS enabled, CA pinned (DigiCert chain)
+[com] mqtt connected
