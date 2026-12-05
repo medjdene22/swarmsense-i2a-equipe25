@@ -1,22 +1,38 @@
 {
+  "quality_label": "[M]",
+  "quality_note": "accuracy / F1_macro on the held-out TEST HIVES of the real Senger dataset (windows.csv, hive-split, see ia/verify_splits.py)",
   "quality_test_hives": {
     "S3_edge_tree": {
-      "accuracy": 0.9221681723419041,
-      "f1_macro": 0.48975859546452083
+      "accuracy": 0.9103319836710261,
+      "f1_macro": 0.2642922105688577
     },
     "S2_fog_hgb": {
-      "accuracy": 0.9205466759323604,
-      "f1_macro": 0.5036420675885201
+      "accuracy": 0.9661531298585765,
+      "f1_macro": 0.27424309256061896
     },
     "S1_cloud_hgb": {
-      "accuracy": 0.9205466759323604,
-      "f1_macro": 0.5036420675885201
+      "accuracy": 0.9653882288384313,
+      "f1_macro": 0.271290496662323
+    },
+    "S4_cascade": {
+      "accuracy": 0.9660201035942034,
+      "f1_macro": 0.27536017579940575,
+      "escalation_rate": 0.07570025856980138,
+      "rule": "edge if cls==0 or tree-vote confidence >= 0.8 else fog (firmware swarmsense_edge.ino rule)"
     }
   },
   "test_hives": [
-    4,
-    9,
-    13
+    5,
+    36,
+    49,
+    57,
+    66,
+    70,
+    78,
+    86,
+    107,
+    108,
+    128
   ],
   "network": {
     "label": "[M]",
@@ -53,12 +69,21 @@
     "cloud_per_year_DA": 0,
     "note": "cloud = free tier / institutional VM in the simulation"
   },
-  "edge_model_flash_bytes": 42124,
-  "edge_inference_us": {
-    "label": "[I]",
-    "pc_mean_us": 503.16442499934055,
-    "esp32_estimate_us": 4025.3153999947244,
-    "scaling": "PC -> ESP32 @240MHz, x8 factor assumed"
+  "quality_export_rule": {
+    "note": "micromlgen exports a hard majority vote of the 8 trees, sklearn .predict() averages leaf probabilities; identical forest, different aggregation (Annex F.6: PC/C agree 100% under the export rule)",
+    "S3_edge_tree": {
+      "accuracy": 0.8827539762381835,
+      "f1_macro": 0.2539230577291864
+    },
+    "S4_cascade": {
+      "accuracy": 0.9698030379873126,
+      "f1_macro": 0.2771254376928517,
+      "escalation_rate": 0.11167554894119408
+    }
+  },
+  "quality_notes": {
+    "rules": "quality_test_hives uses sklearn .predict() for every placement (one rule => fair comparison); quality_export_rule repeats S3/S4 with the hard-vote rule exported to model.h",
+    "S4_cascade": "firmware rule = clear if cls==0 or conf>=0.8; the shipped firmware currently hardcodes v.conf=1.0f (swarmsense_edge.ino), so as flashed it never escalates and S4 degrades to S3 on-device"
   },
   "mqtt_rtt_tls_emqx": {
     "label": "[M]",
@@ -68,5 +93,29 @@
     "n_sent": 100,
     "mean_ms": 169.10377485999106,
     "std_ms": 0.7629011652393316
+  },
+  "mqtt_rtt": {
+    "label": "[M]",
+    "broker": "broker.emqx.io",
+    "n_ok": 100,
+    "n_sent": 100,
+    "mean_ms": 172.76993090000076,
+    "std_ms": 1.6253232642949003
+  },
+  "rest_latency": {
+    "label": "[M]",
+    "url": "http://127.0.0.1:8000/api/measurements",
+    "n_ok": 100,
+    "n_sent": 100,
+    "mean_ms": 69.1800186599977,
+    "std_ms": 13.520760975136259
+  },
+  "network_note": "[M] mqtt_rtt*/rest_latency are live measurements from earlier runs (data-independent, >=100 reps); quality sections re-measured on the real Senger data",
+  "edge_model_flash_bytes": 72815,
+  "edge_inference_us": {
+    "label": "[I]",
+    "pc_mean_us": 1378.3269400300924,
+    "esp32_estimate_us": 11026.615520240739,
+    "scaling": "PC -> ESP32 @240MHz, x8 factor assumed"
   }
 }

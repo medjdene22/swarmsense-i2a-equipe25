@@ -4,7 +4,12 @@
 |---|---|
 | `synth_data.py` | generates a same-schema synthetic BeeObserver dataset (fallback + smoke test) |
 | `prep_dataset.py` | windows (60 min, hop 30) + 8 edge features + 4-class labels + nuisance mask + **hive-independent** splits (train/val/test + LOHO folds) |
+| `verify_splits.py` | **leakage verification**: asserts the prepared data really splits BY HIVE (pairwise-disjoint hive keys, counts vs `prep_stats.json`, LOHO folds disjoint) — PASS/FAIL table, exit code |
 | `make_edge_artifacts.py` | trains baseline DT + edge RF, evaluates on held-out hives, exports `edge/wokwi/model.h` (micromlgen) and `test_data.h` (F.6 replay set) |
+| `check_f6_consistency.py` | **Annex F.6**: replay-set provenance vs `prepared_real`, PC-vs-C agreement on the same inputs (compiles `model.h` with g++), device-printout cross-check |
+| `benchmark_scenarios.py` | S1 all-Cloud / S2 Fog / S3 Edge / S4 cascade comparison on the held-out test hives (quality [M], bytes/min [M], energy [E], cost [E], latency [M]) |
+| `train_fog_model.py` | fog HGB (edge + peer-relative features) → `fog/fog/model_fog.joblib` |
+| `loho_eval.py`, `compress_model.py` | validation-protocol study (row split vs LOHO vs LOAO) and model-compression study |
 
 Feature vector (order matters — must match the C code):
 

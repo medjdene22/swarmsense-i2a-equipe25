@@ -39,5 +39,6 @@ by e-mail if unsure):
   cloud; 160 msgs / 113 verdicts / 303 stored, 0 errors [M]
 - MQTT round trip 172.8 ms ± 1.6 (n = 100) [M]; EMQX Cloud TLS 169.1 ms ± 0.8
   (n = 100) [M]
-- real dataset: 505 396 windows, hive-independent split, edge RF acc 0.910 /
-  F1m 0.264, fog HGB acc 0.966 / F1m 0.274 [M]
+- real dataset: 505 696 windows, hive-independent split (19/19 checks PASS),
+  edge RF acc 0.910 / F1m 0.264, fog HGB acc 0.966 / F1m 0.274, S4 cascade
+  wins (0.966 / 0.275, 9 B/min/hive) [M]

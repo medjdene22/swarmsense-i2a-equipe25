@@ -1,0 +1,27 @@
+{
+  "provenance": {
+    "rows_in_real_test_split": "300/300",
+    "labels_match": "300/300",
+    "pass": true
+  },
+  "f6_pc_vs_c": {
+    "pc_hard_vote_accuracy": 0.32,
+    "pc_sklearn_proba_accuracy": 0.3466666666666667,
+    "c_accuracy": 0.32,
+    "agreement_export_rule": 1.0,
+    "agreement_vs_sklearn_predict": 0.9166666666666666,
+    "n_disagree_export_rule": 0,
+    "n_disagree_vs_sklearn_predict": 25,
+    "note": "micromlgen exports a hard majority vote of the 8 trees, sklearn .predict() averages leaf probabilities; F.6 compares the exported C model with the PC forest under the SAME (export) rule \u2014 the other figure documents the rule gap",
+    "pass": true,
+    "tolerance": "agreement >= 0.99"
+  },
+  "device": {
+    "log": "../03_Simulation/logs/wokwi_replay.log",
+    "accuracy": 0.32,
+    "n": 300,
+    "gap_vs_c": 0.0,
+    "gap_vs_pc": 0.026666666666666672,
+    "pass": true
+  }
+}

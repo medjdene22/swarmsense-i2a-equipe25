@@ -72,11 +72,41 @@ def quality(models, X_by_feat, y):
     return out
 
 
+def export_rule_quality(edge_clf, fog_model, fog_prep, X_edge, X_fog, y):
+    """S3/S4 under the aggregation rule micromlgen EXPORTS to model.h.
+
+    sklearn's RandomForest.predict() averages the leaf probabilities of the
+    trees; the exported C code hard-votes the trees (majority, ties to the
+    lowest class index). Same forest, different aggregation — the firmware
+    runs the hard vote, so these numbers sit next to the sklearn-rule table.
+    """
+    votes = np.stack([t.predict(X_edge) for t in edge_clf.estimators_]).astype(int)
+    y_e = np.array([np.bincount(votes[:, i], minlength=4).argmax()
+                    for i in range(votes.shape[1])])
+    conf = votes.max(axis=0) / votes.shape[0]
+    clear = (y_e == 0) | (conf >= 0.8)
+    y_f = fog_model.predict(fog_prep(X_fog))
+    y_pr = np.where(clear, y_e, y_f)
+    m = lambda p: (accuracy_score(y, p),                          # noqa: E731
+                   f1_score(y, p, average="macro", zero_division=0))
+    a3, f3 = m(y_e)
+    a4, f4 = m(y_pr)
+    return {
+        "note": "micromlgen exports a hard majority vote of the 8 trees, "
+                "sklearn .predict() averages leaf probabilities; identical "
+                "forest, different aggregation (Annex F.6: PC/C agree 100% "
+                "under the export rule)",
+        "S3_edge_tree": {"accuracy": a3, "f1_macro": f3},
+        "S4_cascade": {"accuracy": a4, "f1_macro": f4,
+                       "escalation_rate": float((~clear).mean())},
+    }
+
+
 def train_cloud_model(win, splits, fog_features):
     """S1 = the Cloud placement: same model family as the Fog, but trained on
     EVERY hive that is not in the final test split (train + validation), i.e.
     the Cloud's advantage is all data; the Fog only sees its train hives.
-    Returns (estimator, imputer)."""
+    Returns (estimator, imputer.transform)."""
     from sklearn.impute import SimpleImputer
     from sklearn.ensemble import HistGradientBoostingClassifier
 
@@ -320,11 +350,26 @@ def main():
         "cost": cost_estimate(),
     }
 
-    # S4 hybrid cascade (edge clear cases, rest to fog)
+    # S4 hybrid cascade (edge clear cases, rest to fog) + the export-rule
+    # (hard-vote) variants of S3/S4 actually run by the flashed firmware
     if edge_clf is not None:
+        Xe = nan0(X_by_feat[tuple(FEATURES)])
         res["quality_test_hives"]["S4_cascade"] = cascade_quality(
             edge_clf, fog_bundle["model"], fog_prep,
-            X_by_feat[tuple(FEATURES)], X_by_feat[tuple(FOG_FEATURES)], y)
+            Xe, X_by_feat[tuple(FOG_FEATURES)], y)
+        res["quality_export_rule"] = export_rule_quality(
+            edge_clf, fog_bundle["model"], fog_prep, Xe,
+            X_by_feat[tuple(FOG_FEATURES)], y)
+        res["quality_notes"] = {
+            "rules": "quality_test_hives uses sklearn .predict() for every "
+                     "placement (one rule => fair comparison); "
+                     "quality_export_rule repeats S3/S4 with the hard-vote "
+                     "rule exported to model.h",
+            "S4_cascade": "firmware rule = clear if cls==0 or conf>=0.8; the "
+                          "shipped firmware currently hardcodes v.conf=1.0f "
+                          "(swarmsense_edge.ino), so as flashed it never "
+                          "escalates and S4 degrades to S3 on-device",
+        }
 
     # keep the previously measured (data-independent) network sections when
     # --skip-network skips the live measurements: merge, never clobber.
