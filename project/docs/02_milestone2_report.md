@@ -66,11 +66,10 @@ deliverable; the measured network/energy/cost parts are already in
 
 ## 4. How to run the prototype (E8)
 
-1. **Edge (Wokwi):** create a Wokwi ESP32 project, upload `edge/wokwi/*`
-   (`swarmsense_edge.ino`, `config.h` ← `config.example.h`, `model.h`,
-   `test_data.h`, `libraries.txt`, `diagram.json`). Set `REPLAY_MODE 1` to
-   replay the test set and print accuracy; set `0` for live MQTT telemetry to
-   `broker.emqx.io` under `m2i2a/equipe25/edge/#`.
+1. **Edge (Wokwi):** [https://wokwi.com/projects/482526531106418689](https://wokwi.com/projects/482526531106418689)
+   (ESP32 DevKitC V4; sources in `03_Simulation/wokwi_upload/`). `REPLAY_MODE 1` replays
+   `test_data.h` and prints the on-device accuracy [M]; set `0` for live MQTT
+   telemetry to `broker.emqx.io` under `m2i2a/equipe25/edge/#`.
 2. **Fog:** `cd fog && MQTT_PASSWORD=... docker compose up --build` — starts
    Mosquitto (auth+ACL), Node-RED and the inference/spool service.
 3. **Cloud:** `cd cloud && uvicorn app:app --port 8000` — receives

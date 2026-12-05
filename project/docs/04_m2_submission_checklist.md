@@ -11,30 +11,20 @@ by e-mail if unsure):
 | Architecture + placement justification (E4) | `docs/milestone2_submission.pdf` (project sheet + architecture doc + milestone report + diagram) | ✅ ready (regenerated with Team 25) |
 | Architecture diagram (standalone) | `architecture/edge_fog_cloud_architecture.svg` | ✅ ready |
 | First prototype: ESP32 firmware (E2/E3) | `edge/wokwi/` — compiles clean; Wokwi replay `TEST PASSED` [M] | ✅ ready |
-| Wokwi public link (E8) | upload `edge/wokwi/*` to wokwi.com and paste the link here + in `03_Simulation/README.md` | ⬜ **team action** |
+| Wokwi public link (E8) | **https://wokwi.com/projects/482526531106418689** — replay `TEST PASSED` [M] | ✅ done |
 | Initial Gantt (planning) | `05_Planification/gantt_initial.pdf` (+ `gantt.mmd`, `make_gantt.py`) | ✅ ready |
 | Fog/Cloud first bricks (E5/E6) | `fog/docker-compose.yml`, `cloud/app.py` | ✅ ready |
 | Team info (Annex A fields) | `00_Equipe/README.md` — Team 25, 5 members | ✅ done |
 
 ## Team actions before sending
 
-1. **Create the Wokwi project** (ESP32 **DevKitC V4** — diagram part
-   `board-esp32-devkit-c-v4`):
-   - paste `swarmsense_edge.ino`, `config.h` (copied **from
-     `config.example.h`** — public broker, no secrets), `model.h`,
-     `test_data.h`, `diagram.json`;
-   - Wokwi uses `libraries.txt` for library resolution when the project is
-     imported from a git repo — otherwise install manually: DHT sensor library,
-     Adafruit Unified Sensor, OneWire, DallasTemperature, HX711, PubSubClient,
-     ArduinoJson;
-   - set `REPLAY_MODE 1` for the demo run (prints accuracy on the replay set);
-   - confirm serial prints `Accuracy on the Edge: ... (N=300) [M]`;
-   - publish the project (Share → public link) and paste the link in
-     `03_Simulation/README.md`.
+1. ~~Create the Wokwi project~~ ✅ done — public link:
+   **https://wokwi.com/projects/482526531106418689**
+   (ESP32 DevKitC V4, `REPLAY_MODE 1`, serial replay verified).
 2. **Screenshot** the serial monitor (replay output) into `03_Simulation/`.
-3. **Check ZIP discipline**: no secrets in `config.h` — only
-   `config.example.h` is committed (Annex F.2). The real `config.h` (EMQX
-   credentials/TLS CA) must never be uploaded to the public Wokwi project.
+3. ~~ZIP discipline~~ ✅ verified: the public project uses the secret-free
+   `config.h` from `03_Simulation/wokwi_upload/`; the real `config.h` (EMQX
+   credentials/TLS CA) is git-ignored and never published.
 4. Subject line for the e-mail:
    `[M2-I2A][SEI][PROJET]-Equipe 25`, instructor in To, all members in Cc.
 

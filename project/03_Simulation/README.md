@@ -2,7 +2,9 @@
 
 ## Wokwi project
 
-- Public link: _<to be filled after uploading `03_Simulation/wokwi_upload/` to wokwi.com>_
+- Public link: **https://wokwi.com/projects/482526531106418689** ✅
+  (replay verified 2026-12-05: `Accuracy on the Edge: 0.320 (N=300) [M]`,
+  mean 65.2 µs [I], full 4×4 confusion matrix)
 - **Ready-to-upload folder: `03_Simulation/wokwi_upload/`** — contains
   `diagram.json`, `swarmsense_edge.ino`, `config.h` (public option A, **no
   secrets**), `model.h`, `test_data.h`, `libraries.txt`.
