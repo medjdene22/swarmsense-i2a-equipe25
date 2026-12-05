@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "author": "SwarmSense - Equipe XX (M2 I2A)",
+  "author": "SwarmSense - Equipe 25 (M2 I2A)",
   "parts": [
     { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
 

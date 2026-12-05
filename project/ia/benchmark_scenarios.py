@@ -4,9 +4,14 @@ SwarmSense – comparative study S1/S2/S3 (+ hybrid cascade), spec §4.2.
 
 Scenarios:
   S1 all-Cloud : raw minute data -> REST -> cloud model decides
+                 (cloud HGB trained on ALL non-test hives, i.e. train+val)
   S2 Fog-only  : raw minute data -> MQTT -> fog model decides (gateway CPU)
+                 (fog HGB trained on the train-split hives only)
   S3 Edge-only : tiny tree on the ESP32 decides locally
-  S4 cascade   : Edge decides clear cases; ambiguous windows escalate to Fog
+  S4 cascade   : Edge decides clear cases; ambiguous windows escalate to Fog.
+                 Escalation rule = firmware rule (swarmsense_edge.ino):
+                 clear if cls == 0 or edge confidence >= 0.8, else Fog decides.
+                 confidence = fraction of the RF's 8 trees voting for the class.
 
 Measured [M] / indicative [I] / estimated [E] (labels are printed per metric,
 report rule, Annex F.7):
@@ -19,9 +24,12 @@ report rule, Annex F.7):
   * hardware cost estimate                                          [E]
 
 Usage:
-  python3 benchmark_scenarios.py --prep ../04_Donnees/prepared \
+  python3 benchmark_scenarios.py --prep ../04_Donnees/prepared_real \
       --edge ../edge/wokwi --out metrics_scenarios.json
   optional: --broker broker.emqx.io  --skip-network
+  With --skip-network the previously measured network sections of an existing
+  --out file (mqtt_rtt*, rest_latency) are carried over instead of dropped,
+  so re-running never clobbers live measurements.
 """
 import argparse
 import json
@@ -43,15 +51,66 @@ CLASS_NAME = ["normal", "pre-swarm", "imminent", "post-swarm"]
 # quality
 # --------------------------------------------------------------------------
 def quality(models, X_by_feat, y):
+    """models: name -> (estimator, feature tuple, preprocessor or None).
+
+    Preprocessors matter on the real Senger data (53 % of test rows contain
+    NaNs): the edge RF was trained with NaN->0 (firmware imputation policy),
+    the fog/cloud HGBs with a median SimpleImputer — see metrics_edge.json /
+    metrics_fog.json. Applying the same transform keeps the numbers
+    comparable with those files.
+    """
     out = {}
-    for name, (model, feats) in models.items():
+    for name, (model, feats, prep) in models.items():
         X = X_by_feat[feats]
+        if prep is not None:
+            X = prep(X)
         y_pr = model.predict(X)
         out[name] = {
             "accuracy": accuracy_score(y, y_pr),
             "f1_macro": f1_score(y, y_pr, average="macro", zero_division=0),
         }
     return out
+
+
+def train_cloud_model(win, splits, fog_features):
+    """S1 = the Cloud placement: same model family as the Fog, but trained on
+    EVERY hive that is not in the final test split (train + validation), i.e.
+    the Cloud's advantage is all data; the Fog only sees its train hives.
+    Returns (estimator, imputer)."""
+    from sklearn.impute import SimpleImputer
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    hv = set(splits["train"]) | set(splits["val"])
+    tr = win[win["hive_key"].isin(hv) & win["usable"]]
+    imp = SimpleImputer(strategy="median")
+    X = imp.fit_transform(tr[fog_features])
+    y = tr["label"].to_numpy()
+    clf = HistGradientBoostingClassifier(max_iter=200, max_depth=6,
+                                         random_state=0,
+                                         class_weight="balanced").fit(X, y)
+    print(f"cloud model trained on {len(tr)} windows "
+          f"({len(hv)} non-test hives)")
+    return clf, imp.transform
+
+
+def cascade_quality(edge_clf, fog_model, fog_prep, X_edge, X_fog, y,
+                    theta=0.8):
+    """S4: edge decides clear cases, ambiguous ones escalate to the Fog.
+    Mirrors the firmware rule (v.escalate = cls != 0 && conf < 0.8f), with
+    confidence = share of the 8 RF trees voting for the predicted class."""
+    y_e = edge_clf.predict(X_edge)
+    votes = np.stack([t.predict(X_edge) for t in edge_clf.estimators_])
+    conf = (votes == y_e).mean(axis=0)
+    clear = (y_e == 0) | (conf >= theta)
+    y_f = fog_model.predict(fog_prep(X_fog))
+    y_pr = np.where(clear, y_e, y_f)
+    return {
+        "accuracy": accuracy_score(y, y_pr),
+        "f1_macro": f1_score(y, y_pr, average="macro", zero_division=0),
+        "escalation_rate": float((~clear).mean()),
+        "rule": "edge if cls==0 or tree-vote confidence >= 0.8 else fog "
+                "(firmware swarmsense_edge.ino rule)",
+    }
 
 
 # --------------------------------------------------------------------------
@@ -61,7 +120,7 @@ def mqtt_rtt(broker, reps=100, timeout=30, tls=False, ca_file=None, user=None,
              password=None):
     import paho.mqtt.client as mqtt
 
-    topic = "m2i2a/equipe07/bench/rtt"
+    topic = "m2i2a/equipe25/bench/rtt"
     state = {"t0": None, "dts": []}
 
     def on_message(c, u, msg):
@@ -133,7 +192,7 @@ def rest_latency(reps=100, url="http://127.0.0.1:8000/api/measurements"):
 # --------------------------------------------------------------------------
 def network_budget():
     telemetry = json.dumps({
-        "ts": 123456789, "team": "m2i2a/equipe07", "sample_ms": 1000,
+        "ts": 123456789, "team": "m2i2a/equipe25", "sample_ms": 1000,
         "t_i": [34.5, 35.0, 35.2, 34.8, 33.9], "t_o": 18.0,
         "h": 62.1, "w": 38.421,
     })
@@ -221,34 +280,75 @@ def main():
     args = ap.parse_args()
 
     import joblib
-    from sklearn.tree import DecisionTreeClassifier
 
     win = add_peer_features(pd.read_csv(os.path.join(args.prep, "windows.csv")))
+    with open(os.path.join(args.prep, "splits.json")) as f:
+        splits = json.load(f)
     te = win[win["split"] == "test"]
     y = te["label"].to_numpy()
     X_by_feat = {
         tuple(FEATURES): te[FEATURES].to_numpy(),
         tuple(FOG_FEATURES): te[FOG_FEATURES].to_numpy(),
     }
+    # preprocessing policies that match how each model was trained
+    nan0 = lambda X: np.nan_to_num(X, nan=0.0)                      # noqa: E731
 
     edge_clf = joblib.load(os.path.join(args.prep, "..", "ia", "edge_model.joblib")) \
         if os.path.exists(os.path.join(args.prep, "..", "ia", "edge_model.joblib")) \
         else None
     fog_bundle = joblib.load(os.path.join(args.edge, "..", "..", "fog", "fog", "model_fog.joblib"))
+    fog_prep = fog_bundle["imputer"].transform
 
     models = {}
     if edge_clf is not None:
-        models["S3_edge_tree"] = (edge_clf, tuple(FEATURES))
-    models["S2_fog_hgb"] = (fog_bundle["model"], tuple(FOG_FEATURES))
-    models["S1_cloud_hgb"] = (fog_bundle["model"], tuple(FOG_FEATURES))  # cloud model = same family, all data (see note)
+        models["S3_edge_tree"] = (edge_clf, tuple(FEATURES), nan0)
+    models["S2_fog_hgb"] = (fog_bundle["model"], tuple(FOG_FEATURES), fog_prep)
+
+    # S1 all-Cloud: same model family trained on ALL non-test hives (train+val)
+    cloud_clf, cloud_prep = train_cloud_model(win, splits, FOG_FEATURES)
+    models["S1_cloud_hgb"] = (cloud_clf, tuple(FOG_FEATURES), cloud_prep)
 
     res = {
+        "quality_label": "[M]",
+        "quality_note": "accuracy / F1_macro on the held-out TEST HIVES of the "
+                        "real Senger dataset (windows.csv, hive-split, "
+                        "see ia/verify_splits.py)",
         "quality_test_hives": quality(models, X_by_feat, y),
         "test_hives": sorted(set(te["hive_key"].astype(int))),
         "network": network_budget(),
         "energy": energy_estimates(),
         "cost": cost_estimate(),
     }
+
+    # S4 hybrid cascade (edge clear cases, rest to fog)
+    if edge_clf is not None:
+        res["quality_test_hives"]["S4_cascade"] = cascade_quality(
+            edge_clf, fog_bundle["model"], fog_prep,
+            X_by_feat[tuple(FEATURES)], X_by_feat[tuple(FOG_FEATURES)], y)
+
+    # keep the previously measured (data-independent) network sections when
+    # --skip-network skips the live measurements: merge, never clobber.
+    if args.skip_network:
+        prev_sources = [args.out,
+                        os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                     "metrics_scenarios.json")]
+        carried = []
+        for src in prev_sources:
+            if not os.path.exists(src):
+                continue
+            with open(src) as f:
+                prev = json.load(f)
+            for k in prev:
+                if (k.startswith("mqtt_rtt") or k == "rest_latency") \
+                        and k not in res:
+                    res[k] = prev[k]
+                    carried.append(f"{k} <- {os.path.basename(src)}")
+        if carried:
+            print("carried over measured network sections: " + ", ".join(carried))
+            res["network_note"] = ("[M] mqtt_rtt*/rest_latency are live "
+                                   "measurements from earlier runs (data-"
+                                   "independent, >=100 reps); quality sections "
+                                   "re-measured on the real Senger data")
 
     # model footprint (Flash) from the exported artifacts
     model_h = os.path.join(args.edge, "model.h")
@@ -257,7 +357,7 @@ def main():
 
     # inference timing on PC (scaled estimate for ESP32 240 MHz)
     if edge_clf is not None:
-        X = X_by_feat[tuple(FEATURES)]
+        X = nan0(X_by_feat[tuple(FEATURES)])
         t0 = time.perf_counter()
         for row in X[:200]:
             edge_clf.predict(row.reshape(1, -1))

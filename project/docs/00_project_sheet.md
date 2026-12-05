@@ -4,7 +4,9 @@
 
 | Field | Value |
 |---|---|
-| Team | Equipe XX (4–6 members, see `00_Equipe/`) |
+| Team | **Equipe 25** (5 members, see `00_Equipe/`) |
+| Project manager | Medjdene Imad Eddine — imadmedjdene@gmail.com |
+| Members | Abdellaoui Mohammed · AitAmeur Mohamed Ilyas · Gaceb Hicham · Medjdene Imad Eddine · Abada Mohamed Abderrahmane |
 | Title | **SwarmSense** — an Edge–Fog–Cloud AIoT system for early swarm warning and colony-state monitoring |
 | Domain | Precision agriculture (apiculture) |
 | Track | Research (optional startup file) |

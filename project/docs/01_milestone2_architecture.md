@@ -39,12 +39,12 @@ config / thresholds (OTA-sim) ◀──  retained message …/edge/commande/mode
 
 | Topic | Dir | Payload | QoS | Justification |
 |---|---|---|---|---|
-| `m2i2a/equipeXX/edge/sensors` | E→F | JSON sample batch (ts, t_i_1..5, t_o, h, p, weight) | 1 | telemetry must not be silently lost, duplicates tolerable |
-| `m2i2a/equipeXX/edge/alerts` | E→F | retained alert + explanation string | 2 | critical, exactly-once; retained so late subscribers (bridge) still see it |
-| `m2i2a/equipeXX/edge/escalate` | E→F | ambiguous window (feature vector) | 1 | rare, small |
-| `m2i2a/equipeXX/fog/verdict` | F→E | fused verdict / updated threshold | 0 | periodic, superseded by next |
-| `m2i2a/equipeXX/edge/commande/model` | F→E | retained model params (OTA-sim) | 1 | retained = applied at (re)connect |
-| `m2i2a/equipeXX/cloud/aggregate` | F→C | minute aggregates | bridged to REST | Cloud is REST-facing (FastAPI) |
+| `m2i2a/equipe25/edge/sensors` | E→F | JSON sample batch (ts, t_i_1..5, t_o, h, p, weight) | 1 | telemetry must not be silently lost, duplicates tolerable |
+| `m2i2a/equipe25/edge/alerts` | E→F | retained alert + explanation string | 2 | critical, exactly-once; retained so late subscribers (bridge) still see it |
+| `m2i2a/equipe25/edge/escalate` | E→F | ambiguous window (feature vector) | 1 | rare, small |
+| `m2i2a/equipe25/fog/verdict` | F→E | fused verdict / updated threshold | 0 | periodic, superseded by next |
+| `m2i2a/equipe25/edge/commande/model` | F→E | retained model params (OTA-sim) | 1 | retained = applied at (re)connect |
+| `m2i2a/equipe25/cloud/aggregate` | F→C | minute aggregates | bridged to REST | Cloud is REST-facing (FastAPI) |
 
 Fog → Cloud link is **HTTPS REST** (`POST /api/measurements`, `GET /api/model/latest`) —
 the spec requires both an MQTT and an HTTP/REST interface (E5).

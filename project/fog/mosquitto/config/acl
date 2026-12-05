@@ -1,13 +1,13 @@
 # ACL template – requirement E5 (access control).
-# Create users first:  mosquitto_passwd -c /mosquitto/config/passwd edge07
-#                      mosquitto_passwd /mosquitto/config/passwd fog07
+# Create users first:  mosquitto_passwd -c /mosquitto/config/passwd edge25
+#                      mosquitto_passwd /mosquitto/config/passwd fog25
 # The Edge node may only write its own telemetry and read its own config;
 # the Fog owns the whole team prefix.
 
-user edge07
-topic write m2i2a/equipe07/edge/#
-topic read  m2i2a/equipe07/edge/commande/#
-topic read  m2i2a/equipe07/fog/#
+user edge25
+topic write m2i2a/equipe25/edge/#
+topic read  m2i2a/equipe25/edge/commande/#
+topic read  m2i2a/equipe25/fog/#
 
-user fog07
-topic readwrite m2i2a/equipe07/#
+user fog25
+topic readwrite m2i2a/equipe25/#

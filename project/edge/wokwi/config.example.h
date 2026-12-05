@@ -40,10 +40,10 @@
 // #define MQTT_TLS    1          // option B only: uncomment WITH MQTT_CA
 #define MQTT_USER      ""          // empty = anonymous (option A)
 #define MQTT_PASSWORD  ""          // empty = anonymous (option A)
-#define MQTT_CLIENT_ID "esp32-equipe07-edge"
+#define MQTT_CLIENT_ID "esp32-equipe25-edge"
 
 // --- Team topic prefix (mandatory, Annex F.2) ------------------------------
-#define TEAM_PREFIX  "m2i2a/equipe07"
+#define TEAM_PREFIX  "m2i2a/equipe25"
 
 #define TOPIC_TELEMETRY TEAM_PREFIX "/edge/sensors"
 #define TOPIC_ALERT     TEAM_PREFIX "/edge/alerts"

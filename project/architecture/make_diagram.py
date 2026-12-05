@@ -110,7 +110,7 @@ parts.append('<text x="265" y="706" font-size="10.5" text-anchor="middle" fill="
 # ---------- FOG ----------
 parts.append(box(540, 135, 380, 92, "", fill="#ffffff", stroke="#43a047"))
 parts.append('<text x="730" y="160" font-size="12.5" font-weight="700" text-anchor="middle" fill="#2e7d32">Mosquitto broker (Docker)</text>')
-parts.append('<text x="730" y="182" font-size="10.5" text-anchor="middle" fill="#2e7d32">topics m2i2a/equipeXX/edge|fog|cloud/#  ·  ACL + TLS</text>')
+parts.append('<text x="730" y="182" font-size="10.5" text-anchor="middle" fill="#2e7d32">topics m2i2a/equipe25/edge|fog|cloud/#  ·  ACL + TLS</text>')
 parts.append('<text x="730" y="202" font-size="10.5" text-anchor="middle" fill="#2e7d32">QoS policy per topic class (justified in report §3)</text>')
 
 parts.append(box(540, 245, 380, 120, "", fill="#e8f5e9", stroke="#2e7d32"))

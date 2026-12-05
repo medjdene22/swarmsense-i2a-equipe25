@@ -27,14 +27,14 @@ import requests
 
 MQTT_HOST = os.environ.get("MQTT_HOST", "localhost")
 MQTT_PORT = int(os.environ.get("MQTT_PORT", "1883"))
-MQTT_USER = os.environ.get("MQTT_USER", "fog07")
+MQTT_USER = os.environ.get("MQTT_USER", "fog25")
 MQTT_PASSWORD = os.environ.get("MQTT_PASSWORD", "")
 MQTT_TLS = os.environ.get("MQTT_TLS", "0") == "1"
 MQTT_CA_FILE = os.environ.get("MQTT_CA_FILE", "")   # CA bundle for TLS (E5)
 CLOUD_URL = os.environ.get("CLOUD_URL", "http://localhost:8000")
 SQLITE_PATH = os.environ.get("SQLITE_PATH", "fog.db")
 MODEL_PATH = os.environ.get("MODEL_PATH", "model_fog.joblib")
-TEAM_PREFIX = os.environ.get("TEAM_PREFIX", "m2i2a/equipe07")
+TEAM_PREFIX = os.environ.get("TEAM_PREFIX", "m2i2a/equipe25")
 
 FEATURES = ["w_step_kg", "w_slope_kgh", "grad_cm_mean", "grad_cm_var",
             "t_center_mean", "t_out_mean", "h_mean", "hour_frac"]

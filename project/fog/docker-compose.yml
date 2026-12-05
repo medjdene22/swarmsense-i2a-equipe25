@@ -22,7 +22,7 @@ services:
     environment:
       MQTT_HOST: mosquitto
       MQTT_PORT: "1883"
-      MQTT_USER: fog07
+      MQTT_USER: fog25
       MQTT_PASSWORD: ${MQTT_PASSWORD:-fogpass}
       CLOUD_URL: ${CLOUD_URL:-http://host.docker.internal:8000}
       SQLITE_PATH: /data/fog.db

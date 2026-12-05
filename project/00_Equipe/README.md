@@ -1,14 +1,12 @@
 # 00_Equipe – team sheet & documents
 
-## Registration form (Annex A — was due 1 Nov 2026)
-
-Fill and send to r.djerbi@univ-boumerdes.dz.
+## Registration form (Annex A)
 
 | Field | Value |
 |---|---|
-| Team name / number | Equipe XX |
-| Project manager | _name, e-mail, phone_ |
-| Members (4–6) | _last name, first name, group, ID, e-mail_ |
+| Team name / number | **Equipe 25** |
+| Project manager | Medjdene Imad Eddine — imadmedjdene@gmail.com |
+| Members (5) | see table below |
 | Provisional title | SwarmSense — early swarm warning & colony-state monitoring |
 | Application domain | Precision agriculture (apiculture) |
 | Problem & audience | swarm/collapse losses; beekeepers & advisors |
@@ -17,11 +15,23 @@ Fill and send to r.djerbi@univ-boumerdes.dz.
 | Hardware | ☑ Simulation only ☐ + real hardware |
 | Tools | Wokwi, Docker, Mosquitto, Node-RED, FastAPI, scikit-learn, TensorFlow Lite Micro (export), Python |
 
+| No. | Last name & First name | Gr | Student ID | e-mail |
+|---:|---|---|---|---|
+| 1 | Abdellaoui Mohammed | 2 | 222231710117 | abdellaoui.mohammed.2002@gmail.com |
+| 2 | AitAmeur Mohamed Ilyas | 2 | 222231404317 | aitameurmedilyas@gmail.com |
+| 3 | Gaceb Hicham | 2 | 222231271120 | Hichamgaceb14@gmail.com |
+| 4 | Medjdene Imad Eddine | 2 | 222231243716 | imadmedjdene@gmail.com |
+| 5 | Abada Mohamed Abderrahmane | 2 | 222232479415 | abadaab161@gmail.com |
+
 ## Contribution table (Annex E — at delivery)
 
 | Member | Tasks carried out | Contribution (%) | Commits |
 |---|---|---|---|
-|  |  |  |  |
+| Abdellaoui Mohammed |  |  |  |
+| AitAmeur Mohamed Ilyas |  |  |  |
+| Gaceb Hicham |  |  |  |
+| Medjdene Imad Eddine |  |  |  |
+| Abada Mohamed Abderrahmane |  |  |  |
 | **Total** | | **100 %** | |
 
 ## Generative-AI usage declaration (§9)

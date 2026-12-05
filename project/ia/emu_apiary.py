@@ -139,7 +139,7 @@ def main():
     ap.add_argument("--hives", type=int, default=20)
     ap.add_argument("--rate", type=float, default=0.2, help="msgs/s per hive")
     ap.add_argument("--duration", type=int, default=60)
-    ap.add_argument("--prefix", default="m2i2a/equipe07")
+    ap.add_argument("--prefix", default="m2i2a/equipe25")
     ap.add_argument("--outage", action="store_true")
     ap.add_argument("--tls", action="store_true", help="MQTT over TLS (port 8883)")
     ap.add_argument("--ca", default=None, help="CA bundle PEM for TLS")

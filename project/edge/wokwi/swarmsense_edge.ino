@@ -251,7 +251,7 @@ static void ensureMqtt() {
 #ifdef MQTT_CLIENT_ID
     String cid = MQTT_CLIENT_ID;
 #else
-    String cid = String("esp32-equipe07-") + (uint32_t)ESP.getEfuseMac();
+    String cid = String("esp32-equipe25-") + (uint32_t)ESP.getEfuseMac();
 #endif
     bool ok = MQTT_USER[0] ? mqtt.connect(cid.c_str(), MQTT_USER, MQTT_PASSWORD)
                            : mqtt.connect(cid.c_str());

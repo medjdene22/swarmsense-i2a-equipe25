@@ -12,9 +12,9 @@
    mean inference time [I] and the 4×4 confusion matrix over the replayed
    Senger (or declared synthetic) test windows.
 2. **REPLAY_MODE = 0** → node joins Wokwi-GUEST, publishes JSON telemetry to
-   `m2i2a/equipe07/edge/sensors`; alerts (retained) on `.../edge/alerts`;
+   `m2i2a/equipe25/edge/sensors`; alerts (retained) on `.../edge/alerts`;
    ambiguous windows on `.../edge/escalate`.
-3. **Fog/Cloud chain** → `mosquitto_sub -v -t "m2i2a/equipe07/#"` shows the
+3. **Fog/Cloud chain** → `mosquitto_sub -v -t "m2i2a/equipe25/#"` shows the
    traffic; `docker compose logs` shows buffering + REST forwarding;
    `curl localhost:8000/api/stats` shows stored data.
 
@@ -48,6 +48,6 @@
 
 ## Security rules (Annex F.2)
 
-- Public broker topics are prefixed `m2i2a/equipeXX/...`; no personal data.
+- Public broker topics are prefixed `m2i2a/equipe25/...`; no personal data.
 - No password in the shared Wokwi project: `config.h` stays out of the repo,
   only `config.example.h` is committed.
