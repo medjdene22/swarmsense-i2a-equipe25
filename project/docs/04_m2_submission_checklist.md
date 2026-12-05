@@ -12,6 +12,7 @@ by e-mail if unsure):
 | Architecture diagram (standalone) | `architecture/edge_fog_cloud_architecture.svg` | ✅ ready |
 | First prototype: ESP32 firmware (E2/E3) | `edge/wokwi/` — compiles clean; Wokwi replay `TEST PASSED` [M] | ✅ ready |
 | Wokwi public link (E8) | **https://wokwi.com/projects/482526531106418689** — replay `TEST PASSED` [M] | ✅ done |
+| Public code repository | **https://github.com/medjdene22/swarmsense-i2a-equipe25** (public, branch `main`) | ✅ done |
 | Initial Gantt (planning) | `05_Planification/gantt_initial.pdf` (+ `gantt.mmd`, `make_gantt.py`) | ✅ ready |
 | Fog/Cloud first bricks (E5/E6) | `fog/docker-compose.yml`, `cloud/app.py` | ✅ ready |
 | Team info (Annex A fields) | `00_Equipe/README.md` — Team 25, 5 members | ✅ done |
