@@ -2,12 +2,12 @@
 
 ## Real dataset (primary): Senger et al., Zenodo 10407693
 
-> **Status (2026-12-01):** direct download from Zenodo is currently blocked for our
-> network egress IP (HTTP 403, "unusual traffic"). A retry loop
-> (`../../tmp/tmp/bee-project/zenodo_fetch.sh`, kept outside the shared project
-> tree) probes every 10 minutes and pulls
-> `bob_publication_data.zip` (5.6 GB) as soon as access is restored. If it stays
-> blocked, download from a residential connection and place the extracted files here.
+> **Status (2026-12-04):** Zenodo blocks our egress IP (HTTP 403), so the
+> dataset was acquired through the public **Kaggle mirror**
+> `marionettist/beeobserver-bob-dataset` (confirmed identical content; route
+> documented in `docs/05_data_acquisition.md`). The real pipeline has been run:
+> **505 696 windows** in `prepared_real/`, hive-independent splits verified
+> (19/19 leakage checks PASS).
 
 Record: <https://zenodo.org/records/10407693> (concept DOI 10.5281/zenodo.8389137)
 
@@ -35,7 +35,13 @@ it is used for development and for the Wokwi replay until the real data lands.
 
 ## Prepared data
 
-`prepared/` – output of `ia/prep_dataset.py`:
+* `prepared_real/` – **the real Senger data**, output of `prep_dataset.py`:
+  505 696 windows (60 min, hop 30), 8 Edge features, labels + nuisance mask,
+  hive-independent splits (315 307 / 70 112 / 120 277 windows; 33 / 11 / 11
+  hives). `prep_stats.json`, `splits.json` and the trained-model metrics in
+  `ia/` accompany it.
+* `prepared/` – synthetic pipeline output (development/smoke test).
+* `prepared_smoke/` – small synthetic subset used for schema validation.
 
 * `windows.csv` – 60-min windows (30-min hop) with the 8 Edge features + label
   (`0 normal / 1 pre-swarm / 2 imminent / 3 post-swarm`) + nuisance mask + split

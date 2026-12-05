@@ -1,0 +1,42 @@
+ID	Type	Intitulé
+J0	Jalon	J0 – Équipe constituée, fiche d'inscription envoyée
+WP1	Lot	Cadrage, choix du thème, état de l'art
+1.1	Tâche	Choisir le thème, définir la problématique et le public cible
+1.2	Tâche	État de l'art préliminaire (au moins 10 références)
+1.3	Tâche	Rédiger la fiche projet et le Gantt initial
+J1	Jalon	J1 – Fiche projet remise à l'enseignant
+WP2	Lot	Conception de l'architecture Edge / Fog / Cloud
+2.1	Tâche	Exigences et contraintes embarquées (E1)
+2.2	Tâche	Schéma d'architecture Edge – Fog – Cloud et flux de données (E4)
+2.3	Tâche	Choix des capteurs, cartes et outils ; comptes Wokwi, VM, GitHub
+WP3	Lot	Firmware, temps réel et acquisition
+3.1	Tâche	Acquisition des 3 capteurs et prétraitement (E3)
+3.2	Tâche	Tâches FreeRTOS, file ou sémaphore, interruption ou timer (E2)
+J2	Jalon	J2 – Architecture et premier prototype en simulation
+WP4	Lot	Communication, broker et sécurité
+4.1	Tâche	Installer le broker MQTT sur la VM ou en conteneur Docker
+4.2	Tâche	Topics, QoS et interface HTTP/REST (E5)
+4.3	Tâche	Sécurisation : TLS ou authentification et contrôle d'accès
+WP5	Lot	Stockage et visualisation
+5.1	Tâche	Base de données sur le Fog ou le Cloud (E6)
+5.2	Tâche	Tableau de bord (Node-RED, Grafana ou Streamlit)
+WP6	Lot	Intelligence artificielle (E7)
+6.1	Tâche	Jeu de données : collecte ou génération (au moins 1 000 échantillons)
+6.2	Tâche	Modèle de référence et modèle avancé, entraînement sur le Cloud
+6.3	Tâche	Compression (quantification) et export pour l'Edge
+6.4	Tâche	Déploiement des modèles sur Edge, Fog et Cloud
+J3	Jalon	J3 – Pipeline IA fonctionnel et MQTT opérationnel
+WP7	Lot	Expérimentations et étude comparative
+7.1	Tâche	Banc de mesure : latence, réseau, énergie, robustesse
+7.2	Tâche	Étude comparative S1 / S2 / S3 et analyse des résultats
+WP8	Lot	Rapport, code et livrables
+8.1	Tâche	Rédaction du rapport (plan en Annexe B du cahier des charges)
+8.2	Tâche	README, nettoyage du code, constitution du ZIP, liste de contrôle
+8.3	Tâche	Vidéo de démonstration (3 à 5 minutes)
+R	Jalon	REMISE – envoi unique du ZIP avant 23h59
+WP9	Lot	Dossier startup (si l'équipe est concernée)
+9.1	Tâche	Étude de marché, ROI client, BMC et MVP (Annexe C)
+WP10	Lot	Préparation de la démonstration
+10.1	Tâche	Diaporama de soutenance et répétition de la démonstration
+DEM	Jalon	DÉMONSTRATIONS sur PC (10 – 14 janvier 2027)
+
