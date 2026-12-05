@@ -1,0 +1,7 @@
+DHT sensor library
+Adafruit Unified Sensor
+OneWire
+DallasTemperature
+HX711
+PubSubClient
+ArduinoJson

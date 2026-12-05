@@ -2,9 +2,11 @@
 
 ## Wokwi project
 
-- Public link: _<to be filled after uploading `edge/wokwi/` to wokwi.com>_
-- Files: `diagram.json`, `swarmsense_edge.ino`, `config.h` (from
-  `config.example.h`), `model.h`, `test_data.h`, `libraries.txt`
+- Public link: _<to be filled after uploading `03_Simulation/wokwi_upload/` to wokwi.com>_
+- **Ready-to-upload folder: `03_Simulation/wokwi_upload/`** — contains
+  `diagram.json`, `swarmsense_edge.ino`, `config.h` (public option A, **no
+  secrets**), `model.h`, `test_data.h`, `libraries.txt`.
+  Do **not** upload `edge/wokwi/config.h` (real EMQX credentials/TLS CA).
 
 ## What the jury can reproduce
 
