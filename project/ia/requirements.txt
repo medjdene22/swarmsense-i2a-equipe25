@@ -1,0 +1,11 @@
+# IA pipeline dependencies — pinned to the versions that generated the
+# committed artifacts (joblib pickles are NOT portable across sklearn
+# versions: a 1.9.1 pickle crashes on 1.10). Regenerate artifacts after
+# any deliberate upgrade and re-run check_f6_consistency.py.
+pandas==3.1.2
+numpy>=2.0
+scikit-learn==1.10.0
+joblib>=1.4
+micromlgen>=0.0.1
+paho-mqtt>=2.0
+requests>=2.31

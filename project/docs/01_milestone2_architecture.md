@@ -15,7 +15,7 @@ horizon dictates the layer:
 | Decision | Horizon | Where | Why |
 |---|---|---|---|
 | "something is happening right now" (sudden weight step, centre-temp drop) | seconds – hours | **Edge** | must work with no backhaul; lowest latency and bandwidth; keeps raw data local |
-| "this hive deviates from its apiary peers / brood nest is shrinking" | 2 – 5 days | **Fog** | needs multi-hive context and heavier models (LSTM / gradient boosting); must survive internet outages |
+| "this hive deviates from its apiary peers / brood nest is shrinking" | 2 – 5 days | **Fog** | needs multi-hive context and heavier models (HistGradientBoosting, shipped); must survive internet outages |
 | seasonal trend, drift, retraining, model versioning | 10+ days | **Cloud** | heavy training, long history, dashboards; latency-insensitive |
 
 Placement is therefore **not** "where the model fits", but "where the decision deadline is".
@@ -27,8 +27,8 @@ upwards (cascaded inference, see §4).
 ```
 EDGE (ESP32, Wokwi)                 FOG (Docker: mosquitto + node-red + python)      CLOUD (VM / free tier)
 ─────────────────────               ─────────────────────────────────────────        ──────────────────────
-sensors → taskAcq → queue           MQTT broker (ACL, TLS)                           FastAPI REST
-          taskInfer (TinyML tree)   inference service (LSTM/GBM, peer-relative)      SQLite/InfluxDB storage
+sensors → taskAcq → queue           MQTT broker (auth+ACL)                           FastAPI REST
+          taskInfer (TinyML tree)   inference service (HistGB, peer-relative)      SQLite (+InfluxDB/Grafana)
           taskCom  (MQTT)    ──MQTT──▶  aggregates, nuisance mask                ──HTTPS REST──▶
 alerts (retained, explainable) ──▶  alert engine → Telegram/SMS bridge              training / retraining
 ambiguous window (escalate)  ──▶                                                ──pull model vN+1──▶ Fog
@@ -41,23 +41,36 @@ config / thresholds (OTA-sim) ◀──  retained message …/edge/commande/mode
 |---|---|---|---|---|
 | `m2i2a/equipe25/edge/sensors` | E→F | JSON sample batch (ts, t_i_1..5, t_o, h, p, weight) | 1 | telemetry must not be silently lost, duplicates tolerable |
 | `m2i2a/equipe25/edge/alerts` | E→F | retained alert + explanation string | 2 | critical, exactly-once; retained so late subscribers (bridge) still see it |
-| `m2i2a/equipe25/edge/escalate` | E→F | ambiguous window (feature vector) | 1 | rare, small |
+| `m2i2a/equipe25/edge/escalate` | E→F | ambiguous window `{ts,key,cls,conf,w_step,grad}` (Fog derives the full feature vector from rolling telemetry) | 1 | rare, small |
 | `m2i2a/equipe25/fog/verdict` | F→E | fused verdict / updated threshold | 0 | periodic, superseded by next |
 | `m2i2a/equipe25/edge/commande/model` | F→E | retained model params (OTA-sim) | 1 | retained = applied at (re)connect |
 | `m2i2a/equipe25/cloud/aggregate` | F→C | minute aggregates | bridged to REST | Cloud is REST-facing (FastAPI) |
 
-Fog → Cloud link is **HTTPS REST** (`POST /api/measurements`, `GET /api/model/latest`) —
-the spec requires both an MQTT and an HTTP/REST interface (E5).
+Fog → Cloud link is **REST** (`POST /api/measurements`, `GET /api/model/latest`) —
+the spec requires both an MQTT and an HTTP/REST interface (E5). The Cloud accepts an
+optional `X-API-Key` token (`CLOUD_API_TOKEN` on both sides; TLS is terminated in front
+of uvicorn in a real deployment — plain HTTP is for the local simulation only).
+
+**QoS honesty note (2026-12-10):** the table above is the *design* policy. The shipped
+PubSubClient publishes at **QoS 0** (the library has no QoS-1/2 publish API). Mitigations
+as shipped: alerts are **retained**, telemetry is periodic (a lost sample is superseded
+seconds later), and the Fog SQLite spool makes Fog→Cloud delivery at-least-once regardless
+of broker QoS. The report declares this limitation rather than claiming QoS 1/2 delivery
+that the code does not provide.
 
 ## 3. Security (E5)
 
 - **Demo path (Annex F.4 option A/B):** public broker `broker.emqx.io` with team-prefixed
   topics, no personal data. For the graded security proof we run our own **Mosquitto** with
   `allow_anonymous false`, `password_file`, `acl_file` (option C/E) — files are in
-  `fog/mosquitto/config/`; screenshots and `mosquitto_sub -v` logs are kept in
-  `03_Simulation/`.
-- TLS: `WiFiClientSecure` + CA certificate on the Edge (option B), or tunnel to our own
-  broker (option C). `setInsecure()` is used only as a declared fallback for tests.
+  `fog/mosquitto/config/`. The password file is **generated at container start** by
+  `entrypoint.sh` from `MOSQUITTO_*_PASSWORD` env vars (no secret is committed; the
+  `*-dev` defaults are throwaway local-simulation passwords). ACL enforcement is verified
+  by `03_Simulation/e2e_test.py` phase C (anonymous rejected; `edge25` can write `edge/#`
+  but not `fog/#`; `fog25` can write `fog/#`) — 16/16 PASS on 2026-12-10.
+- TLS: `WiFiClientSecure` + CA certificate on the Edge (option B, gated by `#if MQTT_TLS`
+  with a safe default of 0), or tunnel to our own broker (option C). `setInsecure()` is
+  **not used anywhere** in the shipped firmware.
 - No password ever appears in the shared Wokwi project: `edge/config.h` is git-ignored,
   `config.example.h` is committed.
 
@@ -65,12 +78,13 @@ the spec requires both an MQTT and an HTTP/REST interface (E5).
 
 | Layer | Model | Features | Compression |
 |---|---|---|---|
-| Edge | small decision tree (scikit-learn → `micromlgen`/`emlearn` → `model.h`) | 60 s window stats: weight slope & step, centre-margin gradient, gradient variance, hour-of-day | depth ≤ 8, ~1–4 KB C array |
-| Fog | gradient boosting or 1-layer LSTM | multi-hive peer-relative scores, 6 h history, weather context | ONNX / joblib |
+| Edge | RandomForest 8×depth6 (scikit-learn → `micromlgen` → `model.h`, votes exposed for cascade confidence) | 60-min windows (30-min hop), 8 features: weight slope & step, centre-margin gradient mean/var, centre/outside temperature, humidity, hour-of-day | 72.9 KB C array (target <100 KB) |
+| Fog | HistGradientBoosting (shipped; LSTM was the M2 hypothesis, dropped at M3 for trainability on tabular windows) | 8 edge features + 3 peer-relative deviations, rolling per-hive state | joblib bundle with median imputer |
 | Cloud | retraining + model registry + drift detector | full dataset | — |
 
-**Cascade rule (dynamic offloading):** the Edge tree outputs a class + confidence.
-Clear cases (confidence ≥ θ, e.g. class normal or confident imminent) are decided locally;
+**Cascade rule (dynamic offloading):** the Edge forest outputs a class + confidence, where
+confidence = share of the 8 trees voting for the winning class (exposed by `model.h`'s
+`votes_out` parameter). Clear cases (`cls==0` or confidence ≥ 0.8) are decided locally;
 ambiguous windows are published to `…/edge/escalate` and resolved by the Fog model. This is
 compared against all-Cloud / all-Fog / all-Edge scenarios (S1/S2/S3) on: F1, lead time,
 false alarms per hive-month, latency (≥100 reps), bytes/min, RAM, Flash, energy [E], cost [E].
@@ -98,4 +112,8 @@ false alarms per hive-month, latency (≥100 reps), bytes/min, RAM, Flash, energ
 - [x] `test_data.h` replay harness with on-device accuracy printout
 - [x] Fog `docker-compose.yml`: Mosquitto (auth + ACL) + Node-RED + inference service
 - [x] Cloud FastAPI skeleton: `POST /api/measurements`, `GET /api/model/latest`
-- [ ] Full Senger replay — data download in progress (see `04_Donnees/README.md`)
+- [x] Full Senger replay — real data acquired via Kaggle mirror (Zenodo 403):
+      505 696 windows prepared, hive-split verified (see `04_Donnees/README.md`)
+- [x] Own-Mosquitto ACL proof + Fog/Cloud E2E — `03_Simulation/e2e_test.py` (16/16 PASS, 2026-12-10)
+- [x] On-device cascade confidence — `model.h` exposes tree votes (`votes_out`);
+      firmware escalation rule fires as benchmarked (fixed 2026-12-10)

@@ -28,7 +28,7 @@ Priority folders inside the archive (extract only these if space matters):
 1. `events/` processed **minute** subsets (`*_m`) — swarm / non-swarm 3-month windows
 2. inspection metadata: `dump_june_2023_rounded_coordinates.csv`, `all_info.csv`,
    `wideJune23.csv`
-3. (optional, for the Fog LSTM later) hourly (`*_h`) series
+3. (optional, for future Fog feature work) hourly (`*_h`) series
 
 ## To reproduce after a fresh download
 

@@ -1,0 +1,33 @@
+# Wokwi simulation - REPLAY_MODE serial proof (regenerated firmware + votes-patched model)
+# Date: 2026-12-10
+# Build: PlatformIO esp32dev, RAM 8.5%, Flash 45.0% (589369 B)
+# Command: wokwi-cli --elf <pio firmware.elf> --expect-text "Accuracy on the Edge" edge/wokwi
+# ===========================================================================
+Wokwi CLI v0.29.1 (0aa185144b92)
+Connected to Wokwi Simulation API 1.0.0-20261208-g9a5b3e8a
+Starting simulation...
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:1156
+load:0x40078000,len:11456
+ho 0 tail 12 room 4
+load:0x40080400,len:2972
+entry 0x400805dc
+
+=== SwarmSense edge node ===
+SwarmSense replay: 300 samples, 8 features
+Accuracy on the Edge: 0.320 (N=300)  [M]
+Mean inference time: 64.1 us [I]
+Confusion matrix (rows=true, cols=pred):
+  normal      67    4    1    3
+  pre-swarm   61   11    1    2
+  imminent    43   21    6    5
+  post-swarm   42   12    9   12
+
+
+Expected text found: "Accuracy on the Edge"
+TEST PASSED.

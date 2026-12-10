@@ -31,9 +31,9 @@ A low-cost hive kit (5 internal DS18B20 probes, outside climate, HX711 scale —
 mirroring the real BeeObserver kit) plus a three-layer AI chain that turns raw
 signals into warnings with different horizons:
 
-- **Edge** (ESP32): TinyML decision tree on 60-min window features → instant
-  local decision + explainable alert ("−1.2 kg in 8 min, centre temperature
-  fell"), adaptive sampling to save energy.
+- **Edge** (ESP32): TinyML random forest (8×depth6) on 60-min window features →
+  instant local decision + explainable alert (weight range + gradient in the
+  window), adaptive sampling to save energy.
 - **Fog** (Docker gateway): multi-hive fusion, **peer-relative anomaly
   detection** (a hive deviating from its apiary neighbours under the same
   weather is suspicious — confounders cancel), 2–5 day warnings, offline buffer.
@@ -49,8 +49,13 @@ flux vs trend), cascaded inference (clear cases stay on the Edge).
 
 Senger et al. (2023), *Data in Brief* 52:110015 — 78 colonies, Germany,
 2019–2022, minute/hourly/daily + raw 5–10 s, merged inspection events
-(queen cell, swarm, feeding, harvest, treatment, death). Zenodo 10407693.
-Plus a synthetic fallback generator with the same schema for pipeline testing.
+(queen cell, swarm, feeding, harvest, treatment, death). Zenodo 10407693
+(blocked our egress, HTTP 403 — acquired via the Kaggle mirror, see
+`docs/05_data_acquisition.md`). Prepared from the streamed event subsets:
+505 696 windows over the **55 hive keys present in those subsets** (hive-disjoint
+train/val/test 33/11/11; the remaining source colonies have no files in the
+extracted subsets). Plus a synthetic fallback generator with the same schema
+for pipeline testing (always declared as synthetic).
 
 ## Preliminary state of the art (to complete to ≥10 references in the report)
 

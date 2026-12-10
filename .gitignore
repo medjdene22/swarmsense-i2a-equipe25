@@ -1,6 +1,7 @@
 # --- secrets (Annex F.2: never commit credentials) ---
 tmp/
 project/edge/wokwi/config.h
+project/fog/mosquitto/config/passwd
 emqx_env.sh
 *.env
 

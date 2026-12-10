@@ -1,0 +1,154 @@
+{
+  "protocol": "train hive-disjoint train split, usable only; val+test held-out hives",
+  "candidates": {
+    "rf8_d6_balanced_subsample_SHIPPED": {
+      "params": {
+        "n_estimators": 8,
+        "max_depth": 6,
+        "class_weight": "balanced_subsample"
+      },
+      "val": {
+        "accuracy": 0.9449634472596175,
+        "balanced_accuracy": 0.23702757403074626,
+        "f1_macro": 0.24292576001647653
+      },
+      "test": {
+        "accuracy": 0.9103319836710261,
+        "balanced_accuracy": 0.3566019078192403,
+        "f1_macro": 0.2642922105688577
+      },
+      "micromlgen_bytes": 72815
+    },
+    "rf8_d6_balanced": {
+      "params": {
+        "n_estimators": 8,
+        "max_depth": 6,
+        "class_weight": "balanced"
+      },
+      "val": {
+        "accuracy": 0.9548634458289819,
+        "balanced_accuracy": 0.23951081573772373,
+        "f1_macro": 0.24422765893605966
+      },
+      "test": {
+        "accuracy": 0.9111883402479277,
+        "balanced_accuracy": 0.3505525963429997,
+        "f1_macro": 0.25782751072845933
+      },
+      "micromlgen_bytes": 72843
+    },
+    "rf8_d6_leaf5": {
+      "params": {
+        "n_estimators": 8,
+        "max_depth": 6,
+        "class_weight": "balanced_subsample",
+        "min_samples_leaf": 5
+      },
+      "val": {
+        "accuracy": 0.946322551109458,
+        "balanced_accuracy": 0.23736848149051917,
+        "f1_macro": 0.2431052732164121
+      },
+      "test": {
+        "accuracy": 0.9071892381752122,
+        "balanced_accuracy": 0.35861469773354726,
+        "f1_macro": 0.26045295547872566
+      },
+      "micromlgen_bytes": 68984
+    },
+    "rf8_d6_leaf10": {
+      "params": {
+        "n_estimators": 8,
+        "max_depth": 6,
+        "class_weight": "balanced_subsample",
+        "min_samples_leaf": 10
+      },
+      "val": {
+        "accuracy": 0.9446630137770211,
+        "balanced_accuracy": 0.23695221553963858,
+        "f1_macro": 0.2428860442875009
+      },
+      "test": {
+        "accuracy": 0.9027162300356677,
+        "balanced_accuracy": 0.3550965736595354,
+        "f1_macro": 0.2628707564031013
+      },
+      "micromlgen_bytes": 68192
+    },
+    "rf8_d4_balanced_subsample": {
+      "params": {
+        "n_estimators": 8,
+        "max_depth": 4,
+        "class_weight": "balanced_subsample"
+      },
+      "val": {
+        "accuracy": 0.9237900399147341,
+        "balanced_accuracy": 0.23171659465744182,
+        "f1_macro": 0.24009637765763622
+      },
+      "test": {
+        "accuracy": 0.9009952027403411,
+        "balanced_accuracy": 0.3558732180638363,
+        "f1_macro": 0.2631213299193976
+      },
+      "micromlgen_bytes": 22298
+    },
+    "rf8_d6_ccp0.001": {
+      "params": {
+        "n_estimators": 8,
+        "max_depth": 6,
+        "class_weight": "balanced_subsample",
+        "ccp_alpha": 0.001
+      },
+      "val": {
+        "accuracy": 0.9446916264896493,
+        "balanced_accuracy": 0.23695939253879167,
+        "f1_macro": 0.24288982726657446
+      },
+      "test": {
+        "accuracy": 0.9089767786027254,
+        "balanced_accuracy": 0.3562595197570307,
+        "f1_macro": 0.26374313275123573
+      },
+      "micromlgen_bytes": 48974
+    },
+    "rf16_d6_leaf5": {
+      "params": {
+        "n_estimators": 16,
+        "max_depth": 6,
+        "class_weight": "balanced_subsample",
+        "min_samples_leaf": 5
+      },
+      "val": {
+        "accuracy": 0.961115323538248,
+        "balanced_accuracy": 0.2410789900526792,
+        "f1_macro": 0.24504304056025678
+      },
+      "test": {
+        "accuracy": 0.9063827664474504,
+        "balanced_accuracy": 0.34957422382838677,
+        "f1_macro": 0.260959089214598
+      },
+      "micromlgen_bytes": 139528
+    },
+    "rf8_d8_leaf5": {
+      "params": {
+        "n_estimators": 8,
+        "max_depth": 8,
+        "class_weight": "balanced_subsample",
+        "min_samples_leaf": 5
+      },
+      "val": {
+        "accuracy": 0.9607576646303952,
+        "balanced_accuracy": 0.24098927756326524,
+        "f1_macro": 0.2449965342380796
+      },
+      "test": {
+        "accuracy": 0.919194858534882,
+        "balanced_accuracy": 0.3246598550163294,
+        "f1_macro": 0.2598792044232587
+      },
+      "micromlgen_bytes": 224281
+    }
+  }
+}

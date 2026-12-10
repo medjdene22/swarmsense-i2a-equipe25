@@ -8,7 +8,7 @@ namespace Eloquent {
                     /**
                     * Predict class for features vector
                     */
-                    int predict(float *x) {
+                    int predict(float *x, uint8_t *votes_out = nullptr) {
                         uint8_t votes[4] = { 0 };
                         // tree #1
                         if (x[4] <= 31.921125411987305) {
@@ -1665,6 +1665,7 @@ namespace Eloquent {
                             }
                         }
 
+                        if (votes_out) { for (uint8_t i = 0; i < 4; i++) votes_out[i] = votes[i]; }
                         return classIdx;
                     }
 

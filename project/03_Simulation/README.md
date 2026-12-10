@@ -4,7 +4,10 @@
 
 - Public link: **https://wokwi.com/projects/482526531106418689** ✅
   (replay verified 2026-12-05: `Accuracy on the Edge: 0.320 (N=300) [M]`,
-  mean 65.2 µs [I], full 4×4 confusion matrix)
+  mean 63.7 µs [I] per `logs/wokwi_replay.log`, full 4×4 confusion matrix.
+  2026-12-10 firmware/model re-verified locally (PlatformIO build + Wokwi CLI
+  replay 0.320, `logs/wokwi_replay_2026-12-10.log`) — re-upload
+  `wokwi_upload/` to the public project before the next demo.)
 - Public code repository: **https://github.com/medjdene22/swarmsense-i2a-equipe25**
 - **Ready-to-upload folder: `03_Simulation/wokwi_upload/`** — contains
   `diagram.json`, `swarmsense_edge.ino`, `config.h` (public option A, **no
@@ -36,19 +39,27 @@
       `[mqtt] TLS enabled, CA pinned`, `[com] mqtt connected`. (Telemetry
       JSON is published to MQTT, not printed to Serial; `[infer]` needs 60
       samples ≈ 15 min at the calm 15 s period.)
-- [x] firmware build proof (PlatformIO, ESP32): SUCCESS — rebuilt 2026-12-05
-      RAM 8.5% (27 848 B / 327 680 B), Flash 45.0% (589 181 B / 1 310 720 B)
-      [M], artifacts in `build/` (firmware.bin/.elf, size_report.txt)
+- [x] firmware build proof (PlatformIO, ESP32): SUCCESS — rebuilt 2026-12-10
+      (current firmware + votes-patched model): RAM 8.5% (27 848 B / 327 680 B),
+      Flash 45.0% (589 369 B / 1 310 720 B) [M], artifacts in `build/`
+      (firmware.bin, size_report.txt). Wokwi replay of this ELF:
+      `logs/wokwi_replay_2026-12-10.log` — Accuracy 0.320 (N=300) [M], 64.1 µs [I].
 - [x] live chain proof: 8 emulated hives -> MQTT -> fog scoring -> REST -> cloud
       (160 msgs, 113 verdicts, 303 stored measurements, 0 errors) — logs in
       `docs/03_milestone3_progress.md`
 - [x] MQTT round-trip [M]: 172.8 ms ± 1.6 (100/100) via broker.emqx.io
 - [x] REST latency [M]: 69.2 ms ± 13.5 (100/100) to FastAPI
-- [ ] `mosquitto_sub -v` log (own broker, Docker)
+- [x] own-broker ACL proof — `e2e_test.py` phase C (2026-12-10): compose
+      Mosquitto (entrypoint-generated passwd + ACL): anonymous rejected,
+      edge25 writes `edge/#` but not `fog/verdict`, fog25 writes `fog/verdict` [M]
 - [x] broker failure test — `robustness_test.sh`: 75 rows spooled during a
       Cloud-API outage, 75/75 flushed on recovery (0 lost); 10 s broker outage:
       5/5 emulated hives reconnected, 0 errors. Logs in `logs/`
-- [ ] TLS/ACL proof (mosquitto logs, failed unauthorized publish)
+- [x] TLS proof — EMQX Cloud TLS live path + MQTT RTT 169.1 ms (100 reps) [M];
+      ACL proof see above (`e2e_test.py` C1–C3)
+- [x] **E2E suite** — `e2e_test.py` (run: `python3 e2e_test.py --quick`):
+      **16/16 PASS** 2026-12-10 (Fog unit fixes, live chain + outage spool
+      recovery incl. `fog_verdict`, Cloud token 401/200, broker ACL)
 - [ ] 3–5 min video of the complete chain
 
 ## Security rules (Annex F.2)

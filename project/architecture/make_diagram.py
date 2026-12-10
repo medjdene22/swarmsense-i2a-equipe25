@@ -95,7 +95,7 @@ parts.append(chip(280, 352, 175, 55, "esp_timer ISR\nadaptive sampling tick", "#
 parts.append('<text x="265" y="432" font-size="10.5" text-anchor="middle" fill="#8d6e63">queue: sample→infer  ·  event queue: infer→com  ·  sem: Wi-Fi/mqtt ready</text>')
 
 parts.append(box(60, 465, 410, 92, "", fill="#f3e5f5", stroke="#8e24aa"))
-parts.append('<text x="265" y="490" font-size="12.5" font-weight="700" text-anchor="middle" fill="#6a1b9a">TinyML decision tree (emlearn / micromlgen → model.h)</text>')
+parts.append('<text x="265" y="490" font-size="12.5" font-weight="700" text-anchor="middle" fill="#6a1b9a">TinyML random forest (micromlgen → model.h, tree-vote confidence)</text>')
 parts.append('<text x="265" y="512" font-size="11" text-anchor="middle" fill="#6a1b9a">clear case → local decision + explainable alert (retained MQTT)</text>')
 parts.append('<text x="265" y="532" font-size="11" text-anchor="middle" fill="#6a1b9a">ambiguous window → escalate to Fog (cascaded inference)</text>')
 
@@ -105,17 +105,17 @@ parts.append('<text x="265" y="619" font-size="10.5" text-anchor="middle" fill="
 
 parts.append(box(60, 662, 410, 62, "", fill="#fff8e1", stroke="#f9a825"))
 parts.append('<text x="265" y="686" font-size="12" font-weight="700" text-anchor="middle" fill="#f57f17">RAM buffer + store-and-forward on Wi-Fi outage</text>')
-parts.append('<text x="265" y="706" font-size="10.5" text-anchor="middle" fill="#f57f17">QoS 1 telemetry · QoS 0 high-rate · QoS 2 critical alerts</text>')
+parts.append('<text x="265" y="706" font-size="10.5" text-anchor="middle" fill="#f57f17">retained alerts · periodic telemetry supersedes losses (QoS 0 shipped, see report)</text>')
 
 # ---------- FOG ----------
 parts.append(box(540, 135, 380, 92, "", fill="#ffffff", stroke="#43a047"))
 parts.append('<text x="730" y="160" font-size="12.5" font-weight="700" text-anchor="middle" fill="#2e7d32">Mosquitto broker (Docker)</text>')
 parts.append('<text x="730" y="182" font-size="10.5" text-anchor="middle" fill="#2e7d32">topics m2i2a/equipe25/edge|fog|cloud/#  ·  ACL + TLS</text>')
-parts.append('<text x="730" y="202" font-size="10.5" text-anchor="middle" fill="#2e7d32">QoS policy per topic class (justified in report §3)</text>')
+parts.append('<text x="730" y="202" font-size="10.5" text-anchor="middle" fill="#2e7d32">topic classes + retention (justified in report §3)</text>')
 
 parts.append(box(540, 245, 380, 120, "", fill="#e8f5e9", stroke="#2e7d32"))
 parts.append('<text x="730" y="272" font-size="12.5" font-weight="700" text-anchor="middle" fill="#1b5e20">Fog inference service (Python)</text>')
-parts.append('<text x="730" y="295" font-size="10.8" text-anchor="middle" fill="#1b5e20">LSTM / gradient boosting · multi-hive fusion · peer-relative</text>')
+parts.append('<text x="730" y="295" font-size="10.8" text-anchor="middle" fill="#1b5e20">HistGradientBoosting · multi-hive fusion · peer-relative</text>')
 parts.append('<text x="730" y="314" font-size="10.8" text-anchor="middle" fill="#1b5e20">anomaly score vs apiary neighbours (weather confounds cancel)</text>')
 parts.append('<text x="730" y="337" font-size="10.8" text-anchor="middle" fill="#1b5e20">late warning horizon 2–5 days · buffers during broker outage</text>')
 
@@ -127,13 +127,13 @@ parts.append('<text x="730" y="449" font-size="10.8" text-anchor="middle" fill="
 parts.append(box(540, 485, 380, 84, "", fill="#fff8e1", stroke="#f9a825"))
 parts.append('<text x="730" y="510" font-size="12.5" font-weight="700" text-anchor="middle" fill="#f57f17">Alert engine · explainable messages</text>')
 parts.append('<text x="730" y="532" font-size="10.8" text-anchor="middle" fill="#f57f17">"−1.2 kg in 8 min at 12:40, centre temp fell"</text>')
-parts.append('<text x="730" y="551" font-size="10.8" text-anchor="middle" fill="#f57f17">retained MQTT → Telegram / SMS bridge</text>')
+parts.append('<text x="730" y="551" font-size="10.8" text-anchor="middle" fill="#f57f17">retained MQTT → alert message (dashboard/debug; Telegram unwired)</text>')
 
 # ---------- CLOUD ----------
 parts.append(box(1020, 135, 400, 100, "", fill="#f3e5f5", stroke="#8e24aa"))
 parts.append('<text x="1220" y="160" font-size="12.5" font-weight="700" text-anchor="middle" fill="#6a1b9a">FastAPI REST + storage</text>')
 parts.append('<text x="1220" y="182" font-size="10.8" text-anchor="middle" fill="#6a1b9a">POST /api/measurements · GET /api/model/latest</text>')
-parts.append('<text x="1220" y="201" font-size="10.8" text-anchor="middle" fill="#6a1b9a">SQLite / InfluxDB · global Grafana dashboard</text>')
+parts.append('<text x="1220" y="201" font-size="10.8" text-anchor="middle" fill="#6a1b9a">SQLite · InfluxDB/Grafana · global dashboard</text>')
 
 parts.append(box(1020, 253, 400, 100, "", fill="#ffffff", stroke="#8e24aa"))
 parts.append('<text x="1220" y="278" font-size="12.5" font-weight="700" text-anchor="middle" fill="#6a1b9a">Training &amp; model registry</text>')
@@ -151,7 +151,7 @@ parts.append('<text x="1220" y="536" font-size="10.8" text-anchor="middle" fill=
 
 # ---------- arrows ----------
 # Edge -> Fog (MQTT telemetry)
-parts.append(arrow(470, 300, 540, 275, "#1f5fa8", label="MQTT QoS 1", label_dy=-12))
+parts.append(arrow(470, 300, 540, 275, "#1f5fa8", label="MQTT (retained alerts)", label_dy=-12))
 parts.append(arrow(470, 330, 540, 300, "#1f5fa8", label="escalate", label_dy=26, label_dx=-8))
 parts.append(arrow(470, 500, 540, 520, "#d84315", label="alert (retained)", label_dy=24, label_dx=-24))
 # Fog -> Cloud
@@ -165,7 +165,7 @@ parts.append(arrow(540, 620, 470, 640, "#6a1b9a", dashed=True, label="OTA-sim pa
 # data flow summary strip
 parts.append(box(60, 745, 860, 82, "", fill="#ffffff", stroke="#90a4ae"))
 parts.append('<text x="490" y="772" font-size="12" font-weight="700" text-anchor="middle" fill="#37474f">Data path</text>')
-parts.append('<text x="490" y="794" font-size="11" text-anchor="middle" fill="#455a64">sensors → 1 s sampling (adaptive) → 60 s window features → Edge tree → verdict / escalate</text>')
+parts.append('<text x="490" y="794" font-size="11" text-anchor="middle" fill="#455a64">sensors → 1 s sampling (adaptive) → 60-min window features → Edge forest → verdict / escalate</text>')
 parts.append('<text x="490" y="813" font-size="11" text-anchor="middle" fill="#455a64">→ Fog fusion (per-hive + apiary) → Cloud storage, retraining, drift → model back down (dashed)</text>')
 
 # legend

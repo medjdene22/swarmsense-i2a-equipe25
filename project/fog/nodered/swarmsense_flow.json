@@ -4,7 +4,7 @@
         "type": "tab",
         "label": "SwarmSense",
         "disabled": false,
-        "info": "SwarmSense fog dashboard: MQTT telemetry -> storage + local dashboard + alert bridge (E6/E5)"
+        "info": "SwarmSense fog dashboard: MQTT telemetry -> normalize -> dashboard + SQLite; alerts -> explainable message (E6/E5). Flow is generated at container start by entrypoint.sh (broker password placeholder __NODERED_MQTT_PASSWORD__ is substituted from env, never committed)."
     },
     {
         "id": "mqtt-in-edge",
@@ -20,32 +20,33 @@
         "rh": 0,
         "x": 140,
         "y": 120,
-        "wires": [["parse-json", "store-sqlite"]]
+        "wires": [["parse-json"]]
     },
     {
         "id": "parse-json",
         "type": "function",
         "z": "swarmsense-flow",
-        "name": "normalize + nuisance mask",
-        "func": "// SwarmSense: normalize one telemetry/alert message\nconst d = msg.payload || {};\nmsg.payload = {\n    ts: d.ts || Date.now(),\n    hive: d.key || d.team || '?',\n    t_center: (d.t_i && d.t_i[2]) || null,\n    grad: (d.t_i && d.t_i.length >= 5) ? d.t_i[2] - 0.5 * (d.t_i[0] + d.t_i[4]) : null,\n    weight: d.w || null,\n    humidity: d.h || null,\n    cls: d.cls ?? d.class ?? null\n};\nreturn msg;",
-        "outputs": 1,
+        "name": "normalize (3 outputs: gauge, chart, sqlite)",
+        "func": "const d = msg.payload || {};\nconst now = Date.now();\nconst row = {\n    // firmware sends millis() before NTP sync; store wall-clock then\n    ts: (typeof d.ts === 'number' && d.ts >= 946684800000) ? d.ts : now,\n    hive: d.key || d.hive || d.team || '?',\n    t_center: (d.t_i && d.t_i.length >= 5) ? d.t_i[2] : null,\n    grad: (d.t_i && d.t_i.length >= 5) ? d.t_i[2] - 0.5 * (d.t_i[0] + d.t_i[4]) : null,\n    weight: (typeof d.w === 'number') ? d.w : null,\n    humidity: (typeof d.h === 'number') ? d.h : null,\n    cls: d.cls ?? d.class ?? null\n};\nconst gauge = { topic: 'weight', payload: row.weight };\nconst chart = { topic: 'temperature', payload: { series: ['t_center', 'grad'], data: [[row.t_center], [row.grad]], labels: [new Date(row.ts).toISOString()] } };\nconst sql = { topic: 'sqlite-insert', params: { $ts: row.ts, $hive: row.hive, $payload: JSON.stringify({ ...row, raw: d }) } };\nreturn [gauge, chart, sql];",
+        "outputs": 3,
         "noerr": 0,
         "initialize": "",
         "finalize": "",
         "libs": [],
-        "x": 380,
+        "x": 400,
         "y": 120,
-        "wires": [["dash-gauge-w", "dash-chart-t"]]
+        "wires": [["dash-gauge-w"], ["dash-chart-t"], ["store-sqlite"]]
     },
     {
         "id": "store-sqlite",
         "type": "sqlite",
         "z": "swarmsense-flow",
         "mydb": "fog-db",
-        "sqlquery": "INSERT INTO measurements(ts, hive, payload) VALUES ($ts, $hive, $payload)",
-        "name": "fog SQLite",
-        "x": 390,
-        "y": 200,
+        "sqlquery": "prepared",
+        "sql": "INSERT INTO measurements(ts, hive, payload) VALUES ($ts, $hive, $payload)",
+        "name": "fog SQLite (normalized row)",
+        "x": 410,
+        "y": 220,
         "wires": [[]]
     },
     {
@@ -60,14 +61,15 @@
         "gtype": "gage",
         "title": "hive weight (kg)",
         "label": "kg",
+        "format": "{{value}}",
         "min": 0,
         "max": 60,
         "colors": ["#ca3838", "#e6e600", "#2ca02c"],
         "seg1": "25",
         "seg2": "45",
         "diff": false,
-        "x": 640,
-        "y": 120,
+        "x": 650,
+        "y": 90,
         "wires": []
     },
     {
@@ -83,8 +85,8 @@
         "chart": "line",
         "legend": "true",
         "interpolate": "linear",
-        "x": 670,
-        "y": 180,
+        "x": 680,
+        "y": 170,
         "wires": [[], []]
     },
     {
@@ -97,7 +99,7 @@
         "datatype": "json",
         "broker": "mosquitto-local",
         "x": 150,
-        "y": 300,
+        "y": 330,
         "wires": [["explain-alert"]]
     },
     {
@@ -105,11 +107,56 @@
         "type": "function",
         "z": "swarmsense-flow",
         "name": "explainable message",
-        "func": "const d = msg.payload;\nmsg.topic = 'telegram-chat';\nmsg.payload = 'SwarmSense alert: ' + (d.class || '?') + ' — ' + (d.explain || 'see dashboard');\nreturn msg;",
+        "func": "const d = msg.payload || {};\nmsg.topic = 'telegram-chat';\nmsg.payload = 'SwarmSense alert: ' + (d.class || d.cls || '?') + ' — ' + (d.explain || 'see dashboard');\nreturn msg;",
         "outputs": 1,
-        "x": 420,
+        "x": 410,
+        "y": 330,
+        "wires": [["alert-debug", "alert-template"]]
+    },
+    {
+        "id": "alert-debug",
+        "type": "debug",
+        "z": "swarmsense-flow",
+        "name": "alerts (debug sidebar)",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "jsonata",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 660,
         "y": 300,
+        "wires": []
+    },
+    {
+        "id": "alert-template",
+        "type": "ui_template",
+        "z": "swarmsense-flow",
+        "name": "last alert",
+        "group": "ui-swarm",
+        "order": 3,
+        "width": 12,
+        "height": 2,
+        "format": "<div>{{msg.payload}}</div>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "x": 670,
+        "y": 360,
         "wires": [[]]
+    },
+    {
+        "id": "alert-note",
+        "type": "comment",
+        "z": "swarmsense-flow",
+        "name": "Telegram bridge: NOT wired",
+        "info": "The explainable alert text is shown in the dashboard/debug sidebar. A Telegram bot needs a bot token + chat id (secrets, never committed); bridge it from the debug output or add an http-request node to api.telegram.org with env-injected credentials when a real chat is available.",
+        "x": 430,
+        "y": 420,
+        "wires": []
     },
     {
         "id": "mosquitto-local",
@@ -122,7 +169,13 @@
         "usetls": false,
         "protocolVersion": "4",
         "keepalive": "60",
-        "cleansession": true
+        "cleansession": true,
+        "user": "nodered25",
+        "password": "__NODERED_MQTT_PASSWORD__",
+        "credentials": {
+            "user": "nodered25",
+            "password": "__NODERED_MQTT_PASSWORD__"
+        }
     },
     {
         "id": "fog-db",

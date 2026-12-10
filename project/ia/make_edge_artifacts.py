@@ -42,9 +42,25 @@ def evaluate(name, clf, X_te, y_te):
 
 
 def export_model_h(clf, path):
+    """Export via micromlgen, then expose per-tree votes.
+
+    micromlgen's RandomForest::predict() returns only the hard majority class,
+    which made a real cascade confidence impossible on-device (firmware had to
+    hardcode conf=1.0, so escalation to the Fog never fired). We patch the
+    generated code minimally: predict(x, votes_out=nullptr) additionally copies
+    the vote counts out. predict(x) callers (replay, F.6 checker) are unchanged.
+    """
     from micromlgen import port
+    code = port(clf)
+    sig_old, sig_new = "int predict(float *x) {", "int predict(float *x, uint8_t *votes_out = nullptr) {"
+    ret_old, ret_new = ("return classIdx;",
+                        "if (votes_out) { for (uint8_t i = 0; i < 4; i++) votes_out[i] = votes[i]; }\n"
+                        "                        return classIdx;")
+    assert code.count(sig_old) == 1 and code.count(ret_old) == 1 and "votes[4]" in code, \
+        "micromlgen output shape changed; update the votes patch in export_model_h"
+    code = code.replace(sig_old, sig_new).replace(ret_old, ret_new)
     with open(path, "w") as f:
-        f.write(port(clf))
+        f.write(code)
     print(f"wrote {path} ({os.path.getsize(path)} bytes)")
 
 

@@ -15,13 +15,5 @@
     "note": "micromlgen exports a hard majority vote of the 8 trees, sklearn .predict() averages leaf probabilities; F.6 compares the exported C model with the PC forest under the SAME (export) rule \u2014 the other figure documents the rule gap",
     "pass": true,
     "tolerance": "agreement >= 0.99"
-  },
-  "device": {
-    "log": "../03_Simulation/logs/wokwi_replay.log",
-    "accuracy": 0.32,
-    "n": 300,
-    "gap_vs_c": 0.0,
-    "gap_vs_pc": 0.026666666666666672,
-    "pass": true
   }
 }

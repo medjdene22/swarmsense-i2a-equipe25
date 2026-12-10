@@ -1,6 +1,13 @@
 services:
   mosquitto:
     image: eclipse-mosquitto:2
+    # entrypoint.sh generates the password file from MOSQUITTO_*_PASSWORD env
+    # (dev defaults are throwaway local-sim credentials; set real ones to expose)
+    entrypoint: ["/bin/sh", "/mosquitto/config/entrypoint.sh"]
+    environment:
+      MOSQUITTO_EDGE_PASSWORD: ${MOSQUITTO_EDGE_PASSWORD:-edgepass-dev}
+      MOSQUITTO_FOG_PASSWORD: ${MOSQUITTO_FOG_PASSWORD:-fogpass-dev}
+      MOSQUITTO_NODERED_PASSWORD: ${MOSQUITTO_NODERED_PASSWORD:-noderedpass-dev}
     ports: ["1883:1883"]
     volumes:
       - ./mosquitto/config:/mosquitto/config
@@ -9,22 +16,50 @@ services:
     restart: unless-stopped
 
   nodered:
-    image: nodered/node-red
+    build: ./nodered   # stock image + node-red-dashboard + sqlite palette, flow generated at start
     ports: ["1880:1880"]
+    environment:
+      NODERED_MQTT_PASSWORD: ${MOSQUITTO_NODERED_PASSWORD:-noderedpass-dev}
     volumes:
       - nodered_data:/data
     depends_on: [mosquitto]
     restart: unless-stopped
 
+  influxdb:
+    image: influxdb:1.8
+    environment:
+      INFLUXDB_DB: swarmsense
+    ports: ["8086:8086"]
+    volumes:
+      - influx_data:/var/lib/influxdb
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    ports: ["3000:3000"]
+    environment:
+      # throwaway local-sim admin password; change outside localhost
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    depends_on: [influxdb]
+    restart: unless-stopped
+
   fog:
     build: ./fog
-    depends_on: [mosquitto]
+    depends_on: [mosquitto, influxdb]
     environment:
       MQTT_HOST: mosquitto
       MQTT_PORT: "1883"
       MQTT_USER: fog25
-      MQTT_PASSWORD: ${MQTT_PASSWORD:-fogpass}
+      MQTT_PASSWORD: ${MOSQUITTO_FOG_PASSWORD:-${MQTT_PASSWORD:-fogpass-dev}}
       CLOUD_URL: ${CLOUD_URL:-http://host.docker.internal:8000}
+      CLOUD_API_TOKEN: ${CLOUD_API_TOKEN:-}
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_DB: swarmsense
+      OTA_SAMPLE_MS: ${OTA_SAMPLE_MS:-}
       SQLITE_PATH: /data/fog.db
     volumes:
       - fog_data:/data
@@ -35,3 +70,5 @@ volumes:
   mosquitto_data:
   mosquitto_log:
   fog_data:
+  influx_data:
+  grafana_data:

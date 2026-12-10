@@ -32,20 +32,26 @@ MQTT_PASSWORD = os.environ.get("MQTT_PASSWORD", "")
 MQTT_TLS = os.environ.get("MQTT_TLS", "0") == "1"
 MQTT_CA_FILE = os.environ.get("MQTT_CA_FILE", "")   # CA bundle for TLS (E5)
 CLOUD_URL = os.environ.get("CLOUD_URL", "http://localhost:8000")
+CLOUD_API_TOKEN = os.environ.get("CLOUD_API_TOKEN", "")  # X-API-Key, optional (cloud enforces only if set)
+INFLUX_URL = os.environ.get("INFLUX_URL", "")            # e.g. http://influxdb:8086 (Grafana path, optional)
+INFLUX_DB = os.environ.get("INFLUX_DB", "swarmsense")
 SQLITE_PATH = os.environ.get("SQLITE_PATH", "fog.db")
 MODEL_PATH = os.environ.get("MODEL_PATH", "model_fog.joblib")
 TEAM_PREFIX = os.environ.get("TEAM_PREFIX", "m2i2a/equipe25")
+OTA_SAMPLE_MS = os.environ.get("OTA_SAMPLE_MS", "")      # if set, publish retained OTA-sim config on connect
 
 FEATURES = ["w_step_kg", "w_slope_kgh", "grad_cm_mean", "grad_cm_var",
             "t_center_mean", "t_out_mean", "h_mean", "hour_frac"]
 
 model = None
+imputer = None
 bundle_features = list(FEATURES) + ["peer_dev_w", "peer_dev_grad", "peer_dev_slope"]
 if os.path.exists(MODEL_PATH):
     _bundle = joblib.load(MODEL_PATH)
     if isinstance(_bundle, dict):
         model = _bundle.get("model")
         bundle_features = list(_bundle.get("features", bundle_features))
+        imputer = _bundle.get("imputer")   # training used median imputation; runtime must match
     else:
         model = _bundle
 
@@ -65,8 +71,11 @@ def _derive_features(payload: dict) -> dict:
     * otherwise derived here from the raw telemetry (rolling window),
     * plus live peer-relative deviations vs the other hives of the apiary.
     """
-    hive = str(payload.get("key", payload.get("team", "?")))
-    ts = int(payload.get("ts", time.time() * 1000))
+    hive = str(payload.get("key") or payload.get("hive") or payload.get("team", "?"))
+    try:
+        ts = int(payload.get("ts", time.time() * 1000))
+    except (TypeError, ValueError):
+        ts = int(time.time() * 1000)
     f = dict(payload.get("features", {}))
 
     if "t_i" in payload and len(payload["t_i"]) >= 5:
@@ -79,10 +88,15 @@ def _derive_features(payload: dict) -> dict:
     f.setdefault("grad_cm_var", 0.0)
     f.setdefault("t_out_mean", float(payload.get("t_o", 0.0)))
     f.setdefault("h_mean", float(payload.get("h", 0.0)))
-    f.setdefault("hour_frac", (time.gmtime(ts / 1000).tm_hour) / 24.0)
+    if "hour_frac" not in f:
+        # Edge sends epoch-ms when its NTP clock is synced, else millis() uptime.
+        # millis() must NOT be fed to gmtime() (bogus hour feature) -> neutral 0.5,
+        # the same value the firmware uses before NTP sync.
+        f["hour_frac"] = (time.gmtime(ts / 1000).tm_hour / 24.0
+                          if ts >= 946_684_800_000 else 0.5)
 
     recent[hive].append((ts, float(payload.get("w", 0.0)),
-                         f.get("grad_cm_mean", 0.0)))
+                         f.get("grad_cm_mean", 0.0), 0.0))
     while len(recent[hive]) > PEER_WINDOW:
         recent[hive].popleft()
 
@@ -90,6 +104,9 @@ def _derive_features(payload: dict) -> dict:
     if len(ws) >= 2:
         f["w_step_kg"] = max(ws) - min(ws)
         f["w_slope_kgh"] = (ws[-1] - ws[0]) / max((ts - recent[hive][0][0]) / 3.6e6, 1e-6)
+    # remember own slope so peers' slopes can be compared like-for-like
+    r_ts, r_w, r_g, _ = recent[hive][-1]
+    recent[hive][-1] = (r_ts, r_w, r_g, f.get("w_slope_kgh", 0.0))
 
     # peer-relative deviation vs apiary medians (innovation #2)
     def step_of(h):
@@ -103,24 +120,64 @@ def _derive_features(payload: dict) -> dict:
     f["peer_dev_w"] = peer_dev(f.get("w_step_kg", 0.0), step_of)
     f["peer_dev_grad"] = peer_dev(f.get("grad_cm_mean", 0.0),
                                   lambda h: recent[h][-1][2])
-    f["peer_dev_slope"] = f.get("w_slope_kgh", 0.0)
+    f["peer_dev_slope"] = peer_dev(f.get("w_slope_kgh", 0.0),
+                                   lambda h: recent[h][-1][3])
     return f
 
 
-def peer_relative_score(payload: dict) -> float:
-    if model is None:
-        return 0.0
+def score_and_features(payload: dict):
+    """Return (anomaly_score, feature_dict). Applies the bundle imputer — the
+    HGB was trained on median-imputed features, raw NaNs/zeros would skew it."""
     f = _derive_features(payload)
-    x = np.array([[f.get(name, 0.0) for name in bundle_features]])
-    return float(model.predict_proba(x)[0].max())
+    if model is None:
+        return 0.0, f
+    x = np.array([[f.get(name, np.nan) for name in bundle_features]], dtype=float)
+    if imputer is not None:
+        x = imputer.transform(x)
+    return float(model.predict_proba(x)[0].max()), f
+
+
+def peer_relative_score(payload: dict) -> float:
+    return score_and_features(payload)[0]
 
 
 def forward_cloud(payload: dict) -> bool:
     try:
-        r = requests.post(f"{CLOUD_URL}/api/measurements", json=payload, timeout=5)
+        headers = {"X-API-Key": CLOUD_API_TOKEN} if CLOUD_API_TOKEN else {}
+        r = requests.post(f"{CLOUD_URL}/api/measurements", json=payload,
+                          headers=headers, timeout=5)
         return r.ok
     except requests.RequestException:
         return False
+
+
+def _lp_escape(s) -> str:
+    return "".join("\\" + c if c in " ,=" else c for c in str(s))
+
+
+def influx_write(payload: dict, verdict: dict, feats: dict) -> None:
+    """Best-effort InfluxDB line-protocol write feeding the Grafana dashboard
+    (measurements/verdicts/alerts). No-op unless INFLUX_URL is configured."""
+    if not INFLUX_URL:
+        return
+    hive = _lp_escape(payload.get("key") or payload.get("hive") or payload.get("team", "?"))
+    ts = verdict.get("ts", 0)
+    ts_ns = ts * 1_000_000 if ts >= 946_684_800_000 else time.time_ns()
+    lines = [
+        f"measurements,hive={hive} weight={float(payload.get('w', 0.0))},"
+        f"t_center={float(feats.get('t_center_mean', 0.0))},"
+        f"grad={float(feats.get('grad_cm_mean', 0.0))} {ts_ns}",
+        f"verdicts,hive={hive} peer_dev_w={float(feats.get('peer_dev_w', 0.0))},"
+        f"model=\"{_lp_escape(verdict.get('model', 'fog'))}\" {ts_ns}",
+    ]
+    cls = str(payload.get("class") or payload.get("cls") or "")
+    if cls and cls not in ("0", "normal"):
+        lines.append(f'alerts,hive={hive} class="{_lp_escape(cls)}" {ts_ns}')
+    try:
+        requests.post(f"{INFLUX_URL}/write", params={"db": INFLUX_DB},
+                      data="\n".join(lines), timeout=3)
+    except requests.RequestException as e:
+        print(f"[fog] influx write failed (dashboard only): {e}", flush=True)
 
 
 def on_message(client, userdata, msg):
@@ -140,19 +197,27 @@ def _handle_message(client, msg):
         print(f"[fog] non-JSON message on {msg.topic}, ignored")
         return
 
-    ts = int(d.get("ts", time.time() * 1000))
+    try:
+        ts = int(d.get("ts", time.time() * 1000))
+    except (TypeError, ValueError):
+        ts = int(time.time() * 1000)
+
+    # score first, then spool the ENRICHED payload so flush_spool() re-forwards
+    # exactly what the live path sent (incl. fog_verdict) after an outage.
+    score, feats = score_and_features(d)
+    verdict = {"ts": ts, "topic": msg.topic, "anomaly_score": round(score, 3),
+               "model": "fog" if model is not None else "fallback"}
+    enriched = {**d, "fog_verdict": verdict}
     db.execute("INSERT INTO spool(ts, topic, payload) VALUES (?, ?, ?)",
-               (ts, msg.topic, json.dumps(d)))
+               (ts, msg.topic, json.dumps(enriched)))
     db.commit()
 
     # verdict back to the edge / dashboards
-    score = peer_relative_score(d)
-    verdict = {"ts": ts, "topic": msg.topic, "anomaly_score": round(score, 3),
-               "model": "fog" if model is not None else "fallback"}
     client.publish(f"{TEAM_PREFIX}/fog/verdict", json.dumps(verdict))
+    influx_write(d, verdict, feats)
 
     # forward to cloud (REST) or keep spooled
-    if forward_cloud({**d, "fog_verdict": verdict}):
+    if forward_cloud(enriched):
         db.execute("UPDATE spool SET forwarded=1 WHERE ts=? AND topic=?", (ts, msg.topic))
         db.commit()
     else:
@@ -160,7 +225,8 @@ def _handle_message(client, msg):
 
 
 def flush_spool(client):
-    """Retry buffered rows when the Cloud comes back."""
+    """Retry buffered rows when the Cloud comes back (payloads were spooled
+    already enriched with fog_verdict, so retries match the live path)."""
     for ts, topic, payload in db.execute(
             "SELECT ts, topic, payload FROM spool WHERE forwarded=0 LIMIT 200"):
         if forward_cloud(json.loads(payload)):
@@ -183,6 +249,12 @@ def main():
     client.on_subscribe = lambda *a: print('TRACE on_subscribe', a[3] if len(a)>3 else '?', flush=True)
     client.connect(MQTT_HOST, MQTT_PORT, keepalive=60)
     res = client.subscribe(f"{TEAM_PREFIX}/edge/#")
+    if OTA_SAMPLE_MS:  # OTA-sim (spec F.5 step 4): retained params the Edge applies
+        try:
+            client.publish(f"{TEAM_PREFIX}/edge/commande/model",
+                           json.dumps({"sample_ms": int(OTA_SAMPLE_MS)}), retain=True)
+        except ValueError:
+            print(f"[fog] OTA_SAMPLE_MS={OTA_SAMPLE_MS!r} is not an integer, ignored")
     print(f"[fog] subscribe result: {res}", flush=True)
     print(f"[fog] subscribed {TEAM_PREFIX}/edge/# -> {CLOUD_URL}", flush=True)
 
