@@ -61,6 +61,14 @@
       5/5 emulated hives reconnected, 0 errors. Logs in `logs/`
 - [x] TLS proof — EMQX Cloud TLS live path + MQTT RTT 169.1 ms (100 reps) [M];
       ACL proof see above (`e2e_test.py` C1–C3)
+- [x] Cloud per-apiary UI + Telegram linking — `telegram_e2e_test.py` (stub Bot
+      API): **9/9 PASS** 2026-12-14 (create apiary → `/link CODE` poller bind →
+      alert dispatch to linked chat → normal telemetry silent → `/unlink`) [M];
+      real bot `@SwarmSense_Bot` verified via `getMe` + UI auto-load (token in
+      git-ignored `cloud/telegram.env`, never committed). See `docs/06_...md`
+- [~] Tailscale Funnel Wokwi→own-Fog experiment — script + docs ready
+      (`tailscale_funnel_test.sh`, `docs/06_...md` §3); activation pending the
+      one-time `sudo tailscale set --operator=$USER` on the demo machine
 - [x] **E2E suite** — `e2e_test.py` (run: `python3 e2e_test.py --quick`):
       **16/16 PASS** 2026-12-10 (Fog unit fixes, live chain + outage spool
       recovery incl. `fog_verdict`, Cloud token 401/200, broker ACL)

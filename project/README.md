@@ -23,6 +23,7 @@ swarmsense/
 ├── fog/                  docker-compose: Mosquitto (auth+ACL, passwords generated at start)
 │                         + Node-RED dashboard + inference service + InfluxDB/Grafana
 ├── cloud/                FastAPI platform (ingest, model registry, drift hook; optional token auth)
+│                         + per-apiary UI (/ui) with Telegram linking (@SwarmSense_Bot, docs/06)
 └── ia/                   data prep, synthetic generator, TinyML training/export (pinned requirements.txt)
 ```
 

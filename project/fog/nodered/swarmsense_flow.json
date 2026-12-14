@@ -159,6 +159,48 @@
         "wires": []
     },
     {
+        "id": "mqtt-in-status",
+        "type": "mqtt in",
+        "z": "swarmsense-flow",
+        "name": "fog status (retained)",
+        "topic": "m2i2a/equipe25/fog/status",
+        "qos": "0",
+        "datatype": "json",
+        "broker": "mosquitto-local",
+        "x": 150,
+        "y": 470,
+        "wires": [["format-status"]]
+    },
+    {
+        "id": "format-status",
+        "type": "function",
+        "z": "swarmsense-flow",
+        "name": "format fog status",
+        "func": "const d = msg.payload || {};\nmsg.payload = 'Fog status: model=' + (d.model || '?') + ' cloud_ok=' + d.cloud_ok + ' spool_pending=' + d.spool_pending + ' broker=' + (d.broker || '?');\nreturn msg;",
+        "outputs": 1,
+        "x": 410,
+        "y": 470,
+        "wires": [["fog-status-template"]]
+    },
+    {
+        "id": "fog-status-template",
+        "type": "ui_template",
+        "z": "swarmsense-flow",
+        "name": "fog status",
+        "group": "ui-swarm",
+        "order": 4,
+        "width": 12,
+        "height": 2,
+        "format": "<div>{{msg.payload}}</div>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "x": 670,
+        "y": 470,
+        "wires": [[]]
+    },
+    {
         "id": "mosquitto-local",
         "type": "mqtt-broker",
         "name": "fog mosquitto",

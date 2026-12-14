@@ -64,6 +64,15 @@ db.execute("""CREATE TABLE IF NOT EXISTS spool(
 db.commit()
 
 
+def _f(v, default=0.0) -> float:
+    """Safe float: telemetry from heterogeneous nodes may carry nulls/strings."""
+    try:
+        x = float(v)
+        return x if x == x else default  # NaN guard
+    except (TypeError, ValueError):
+        return default
+
+
 def _derive_features(payload: dict) -> dict:
     """Build the model feature vector from an edge message.
 
@@ -79,15 +88,15 @@ def _derive_features(payload: dict) -> dict:
     f = dict(payload.get("features", {}))
 
     if "t_i" in payload and len(payload["t_i"]) >= 5:
-        ti = [float(v) for v in payload["t_i"]]
+        ti = [_f(v) for v in payload["t_i"]]
         f.setdefault("grad_cm_mean", ti[2] - 0.5 * (ti[0] + ti[4]))
         f.setdefault("t_center_mean", ti[2])
     if "w" in payload:
         f.setdefault("w_step_kg", 0.0)
     f.setdefault("w_slope_kgh", 0.0)
     f.setdefault("grad_cm_var", 0.0)
-    f.setdefault("t_out_mean", float(payload.get("t_o", 0.0)))
-    f.setdefault("h_mean", float(payload.get("h", 0.0)))
+    f.setdefault("t_out_mean", _f(payload.get("t_o", 0.0)))
+    f.setdefault("h_mean", _f(payload.get("h", 0.0)))
     if "hour_frac" not in f:
         # Edge sends epoch-ms when its NTP clock is synced, else millis() uptime.
         # millis() must NOT be fed to gmtime() (bogus hour feature) -> neutral 0.5,
@@ -95,8 +104,8 @@ def _derive_features(payload: dict) -> dict:
         f["hour_frac"] = (time.gmtime(ts / 1000).tm_hour / 24.0
                           if ts >= 946_684_800_000 else 0.5)
 
-    recent[hive].append((ts, float(payload.get("w", 0.0)),
-                         f.get("grad_cm_mean", 0.0), 0.0))
+    recent[hive].append((ts, _f(payload.get("w", 0.0)),
+                         _f(f.get("grad_cm_mean", 0.0)), 0.0))
     while len(recent[hive]) > PEER_WINDOW:
         recent[hive].popleft()
 
@@ -234,6 +243,35 @@ def flush_spool(client):
     db.commit()
 
 
+def _on_connect(client, userdata, flags, rc, *args):
+    print(f"[fog] broker connect rc={rc} {'OK' if rc == 0 else 'FAILED'}", flush=True)
+
+
+def _on_disconnect(client, userdata, flags, rc, *args):
+    print(f"[fog] broker disconnect rc={rc} (paho will auto-reconnect)", flush=True)
+
+
+def _on_subscribe(client, userdata, mid, granted_qos, *args):
+    print(f"[fog] subscribed, granted QoS={list(granted_qos)}", flush=True)
+
+
+def publish_status(client):
+    """Retained Fog health on .../fog/status every 30 s: dashboards and humans
+    can see model/cloud/spool state at a glance (E6 interface, WP4)."""
+    try:
+        pending = db.execute("SELECT COUNT(*) FROM spool WHERE forwarded=0").fetchone()[0]
+    except sqlite3.Error:
+        pending = -1
+    cloud_ok = False
+    try:
+        cloud_ok = requests.get(f"{CLOUD_URL}/api/stats", timeout=2).ok
+    except requests.RequestException:
+        pass
+    status = {"ts": int(time.time() * 1000), "model": "fog" if model is not None else "fallback",
+              "cloud_ok": cloud_ok, "spool_pending": pending, "broker": f"{MQTT_HOST}:{MQTT_PORT}"}
+    client.publish(f"{TEAM_PREFIX}/fog/status", json.dumps(status), retain=True)
+
+
 def main():
     print(f"[fog] starting, broker={MQTT_HOST}:{MQTT_PORT}, cloud={CLOUD_URL}, "
           f"model={'yes' if model is not None else 'no'}", flush=True)
@@ -244,9 +282,9 @@ def main():
         client.tls_set(ca_certs=MQTT_CA_FILE or None,
                        tls_version=ssl.PROTOCOL_TLS_CLIENT)
     client.on_message = on_message
-    client.on_connect = lambda *a: print('TRACE on_connect', a[3] if len(a)>3 else '?', flush=True)
-    client.on_disconnect = lambda *a: print('TRACE on_disconnect', a[3] if len(a)>3 else '?', flush=True)
-    client.on_subscribe = lambda *a: print('TRACE on_subscribe', a[3] if len(a)>3 else '?', flush=True)
+    client.on_connect = _on_connect
+    client.on_disconnect = _on_disconnect
+    client.on_subscribe = _on_subscribe
     client.connect(MQTT_HOST, MQTT_PORT, keepalive=60)
     res = client.subscribe(f"{TEAM_PREFIX}/edge/#")
     if OTA_SAMPLE_MS:  # OTA-sim (spec F.5 step 4): retained params the Edge applies
@@ -258,11 +296,13 @@ def main():
     print(f"[fog] subscribe result: {res}", flush=True)
     print(f"[fog] subscribed {TEAM_PREFIX}/edge/# -> {CLOUD_URL}", flush=True)
 
-    last_flush = 0.0
+    publish_status(client)
+    last_flush = time.time()
     client.loop_start()
     while True:
         if time.time() - last_flush > 30:
             flush_spool(client)
+            publish_status(client)
             last_flush = time.time()
         time.sleep(1)
 

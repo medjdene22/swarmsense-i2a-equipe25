@@ -1,0 +1,72 @@
+# Cloud per-apiary UI + Telegram alerts · Tailscale Funnel demo path (2026-12-14)
+
+## 1. Per-apiary Cloud UI and Telegram linking
+
+Implemented in `cloud/app.py` (FastAPI, SQLite, stdlib-only Telegram client):
+
+- **UI** at `GET /ui` (also `/`): create an apiary → get its **link code** →
+  assign hives (`hive_id`, e.g. `hive-001`) → see linked Telegram chats and
+  recent measurements. If `CLOUD_API_TOKEN` is set, paste it in the UI token
+  field (stored in `localStorage`, sent as `X-API-Key`).
+- **API**: `POST/GET /api/apiaries`, `GET /api/apiaries/{id}`,
+  `POST /api/apiaries/{id}/hives`, `GET /api/apiaries/{id}/telegram`,
+  `POST /api/apiaries/{id}/telegram/unlink`, `GET /api/telegram/status`.
+- **Linking flow**: beekeeper opens the bot (bot username shown in the UI,
+  from `getMe`) and sends **`/link <CODE>`**. A background poller
+  (`getUpdates`, daemon thread, started when a token is configured) binds
+  `chat_id` → apiary in the `telegram_links` table and replies with a
+  confirmation. `/status` lists linked apiaries, `/unlink` removes them.
+- **Alert dispatch**: explicit alert measurements (`class`/`cls` ≠ normal, or
+  an `…/edge/alerts` payload) for a hive assigned to an apiary are pushed to
+  all its linked chats (per-hive+class dedupe, default 120 s; log in
+  `alert_log`). Normal telemetry never dispatches.
+- **Token handling**: `TELEGRAM_BOT_TOKEN` env var, or a git-ignored
+  `cloud/telegram.env` (local demo). **Never commit the token.** The bot
+  username in the deployed local instance is resolved live via `getMe`.
+- **Test**: `03_Simulation/telegram_e2e_test.py` — 9/9 PASS against a local
+  stub Telegram API (link → alert → no-spam → unlink), no real traffic needed.
+
+## 2. Fog interface improvements (2026-12-14)
+
+- Retained **`…/fog/status`** every 30 s: `{model, cloud_ok, spool_pending,
+  broker}` — visible in Node-RED (`fog-status` template widget; ACL
+  `nodered25` gained read on `fog/#`) and by any subscriber.
+- Robust paho callbacks (named functions, no fragile `*args` indexing) and
+  safe numeric parsing (`_f()`: nulls/strings/NaN in telemetry no longer
+  crash feature derivation).
+
+## 3. Tailscale Funnel: Wokwi → own Fog demo (EXPERIMENT)
+
+**Problem:** Wokwi-GUEST cannot reach a broker on the demo PC's localhost.
+**Idea:** expose the local Docker Mosquitto through Tailscale Funnel
+(public `<node>.<tailnet>.ts.net:<port>`), so the simulated ESP32 talks to
+*our* broker (auth+ACL) from anywhere:
+
+- Raw TCP mode: `tailscale funnel --bg --yes --tcp 8883 localhost:1883`
+- TLS-terminated mode (recommended): `--tls-terminated-tcp 8883 …` —
+  the ESP32 does TLS to the funnel hostname with the funnel cert chain as
+  `MQTT_CA` (fetch with `openssl s_client -showcerts`), Tailscale forwards
+  plaintext to Mosquitto after termination.
+
+**Status (2026-12-14): prepared and partially verified, one manual step left.**
+Verified locally: compose Mosquitto (auth) reachable and serving `edge25`
+publishers; the experiment script `03_Simulation/tailscale_funnel_test.sh`
+performs the remaining steps (enable funnel → publish probe via funnel
+hostname → print the exact ESP32 `config.h` snippet + CA chain).
+**Blocker:** enabling Funnel requires the operator role, i.e. one interactive
+command by the machine owner:
+
+```bash
+sudo tailscale set --operator=$USER          # one-time
+bash ../03_Simulation/tailscale_funnel_test.sh
+```
+
+**Security (read before enabling):** Funnel makes the port reachable from the
+**public internet**. Only ever funnel the authenticated compose Mosquitto
+(never an anonymous broker), prefer TLS-terminated mode with the
+`edge25` credentials in `config.h`, and stop the exposure after the demo
+with `tailscale funnel reset`. Dev-default passwords must be changed if the
+funnel is left up.
+
+Until the operator step is run, the proven Wokwi demo path remains EMQX
+Cloud TLS (F.4-B, `docs/01_milestone2_architecture.md` §3).
