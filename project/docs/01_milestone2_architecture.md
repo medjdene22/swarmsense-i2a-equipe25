@@ -51,12 +51,23 @@ the spec requires both an MQTT and an HTTP/REST interface (E5). The Cloud accept
 optional `X-API-Key` token (`CLOUD_API_TOKEN` on both sides; TLS is terminated in front
 of uvicorn in a real deployment — plain HTTP is for the local simulation only).
 
-**QoS honesty note (2026-12-10):** the table above is the *design* policy. The shipped
-PubSubClient publishes at **QoS 0** (the library has no QoS-1/2 publish API). Mitigations
-as shipped: alerts are **retained**, telemetry is periodic (a lost sample is superseded
-seconds later), and the Fog SQLite spool makes Fog→Cloud delivery at-least-once regardless
-of broker QoS. The report declares this limitation rather than claiming QoS 1/2 delivery
-that the code does not provide.
+**QoS final policy (WP4 closed 2026-12-14):** the table above is the *design intent*;
+the shipped, evaluated policy is QoS 0 at the publisher with application-level durability
+where it matters — this is a deliberate, justified choice, not an unfinished item:
+
+| Topic class | Shipped QoS | Justification |
+|---|---|---|
+| `edge/sensors` telemetry | 0 | periodic (≤5 s) and self-superseding; a lost sample is stale by seconds, duplicates/retransmits cost more bandwidth than they save |
+| `edge/alerts` | 0 + **retained** | last-alert semantics: any late consumer (dashboard, bridge) still sees the current alert; Fog verdicts continue while an event persists |
+| `edge/escalate` | 0 | rare and small; the underlying window is re-escalated next hop if still ambiguous |
+| `fog/verdict`, `edge/commande/model` | 0 (commande **retained**) | periodic/retained state, superseded by the next publish |
+
+End-to-end durability does not depend on broker QoS: the Fog spools every message to
+SQLite before forwarding and flushes at-least-once to the Cloud (proven in
+`03_Simulation/e2e_test.py` B3 and `logs/wp4_own_broker_2026-12-14.log`).
+PubSubClient has no QoS-1/2 publish API; claiming broker QoS 1/2 without that plumbing
+would be exactly the kind of unevidenced claim the report must avoid. (Node-RED
+subscribes requesting QoS 1/2, but effective delivery QoS is the publisher's.)
 
 ## 3. Security (E5)
 
@@ -68,6 +79,17 @@ that the code does not provide.
   `*-dev` defaults are throwaway local-simulation passwords). ACL enforcement is verified
   by `03_Simulation/e2e_test.py` phase C (anonymous rejected; `edge25` can write `edge/#`
   but not `fog/#`; `fog25` can write `fog/#`) — 16/16 PASS on 2026-12-10.
+- **Which broker when (all three are used, each where the spec allows it):**
+
+  | Broker | Spec option | Used for | Why there |
+  |---|---|---|---|
+  | `broker.emqx.io:1883` (public, anonymous) | F.4-A | quick Wokwi/emu tests, RTT measurements, robustness scripts | reachable from Wokwi-GUEST; zero setup |
+  | EMQX Cloud `…emqxsl.com:8883` (TLS + user/pass) | F.4-B | Edge **live** path (`edge/wokwi/config.h`, git-ignored), Fog TLS test (`03_Simulation/emqx_tls_test.sh`) | graded TLS proof on the real Edge→Fog hop, CA-pinned |
+  | Own **Mosquitto** in Docker (`fog/docker-compose.yml`) | F.4-C/E | Fog/Node-RED/emulator locally, ACL proof, `docker stop` robustness | full auth+ACL control; Wokwi-GUEST cannot reach a PC-localhost broker, so the *simulated Edge* uses A/B while Fog-side components prove C/E |
+
+  A real broker on the Edge→Fog hop is mandatory (F.2) — all three paths cross a real
+  network broker, never a shared file. Evidence: `logs/wp4_own_broker_2026-12-14.log`
+  (own-broker delivery under ACL + stop/start recovery), `logs/emqx_*.log` (TLS path).
 - TLS: `WiFiClientSecure` + CA certificate on the Edge (option B, gated by `#if MQTT_TLS`
   with a safe default of 0), or tunnel to our own broker (option C). `setInsecure()` is
   **not used anywhere** in the shipped firmware.

@@ -52,6 +52,10 @@
 - [x] own-broker ACL proof — `e2e_test.py` phase C (2026-12-10): compose
       Mosquitto (entrypoint-generated passwd + ACL): anonymous rejected,
       edge25 writes `edge/#` but not `fog/verdict`, fog25 writes `fog/verdict` [M]
+- [x] own-broker chain + `docker stop mosquitto` variant (WP4 closure,
+      2026-12-14) — `logs/wp4_own_broker_2026-12-14.log`: phase 1 nominal
+      75/75 msgs (edge25→broker→fog25 subscriber, 0 errors), broker stopped
+      8 s and restarted, phase 2 post-restart recovery 75/75 (0 errors) [M]
 - [x] broker failure test — `robustness_test.sh`: 75 rows spooled during a
       Cloud-API outage, 75/75 flushed on recovery (0 lost); 10 s broker outage:
       5/5 emulated hives reconnected, 0 errors. Logs in `logs/`

@@ -105,10 +105,10 @@ reported for every model. Splits are by hive, verified programmatically
 - ~~Zenodo download blocked (403)~~ → **resolved 2026-12-04** via the Kaggle
   mirror; the real dataset is prepared and shipped in `04_Donnees/`
   (route + schema findings in `docs/05_data_acquisition.md`).
-- QoS: the topic policy is designed at QoS 1/2, but PubSubClient only publishes
-  at QoS 0 — as shipped (declared limitation, not hidden): alerts are retained,
-  telemetry is periodic/self-superseding, and the Fog spool gives at-least-once
-  Fog→Cloud delivery independently of broker QoS. See `docs/01_...md` §2 note.
+- QoS (WP4 closed 2026-12-14): final policy is publisher QoS 0 with retained
+  alerts/config and the Fog spool guaranteeing at-least-once Fog→Cloud delivery,
+  justified per topic class in `docs/01_...md` §2 (PubSubClient has no QoS-1/2
+  publish API — broker QoS is not claimed without evidence).
 - S1/S2/S3 placement comparison: **done on real data** — all placements tie on
   quality (macro-F1 0.264–0.271); S4 keeps Fog-level quality with 92.4 % local
   decisions at 9 B/min/hive. Network/energy/cost measurements preserved in

@@ -1,0 +1,197 @@
+# WP4 evidence - own Mosquitto broker (Docker, auth+ACL), 2026-12-14
+# Broker: compose mosquitto (entrypoint-generated passwords, ACL enforced)
+# Users: emu publishes as edge25 (write edge/# only), subscriber as fog25
+# Phase 1: nominal delivery. Then: docker stop (8 s) -> docker start.
+# Phase 2: fresh subscriber + emulator after restart (recovery).
+# Note: no Fog service in this isolated broker test, so emu verdicts=0 by design;
+# the Fog chain over this broker was verified in the Dec-10 stack test + e2e_test.py.
+==================================================================
+ Network swarmstack_default Creating 
+ Network swarmstack_default Creating 
+ Network swarmstack_default Created 
+ Network swarmstack_default Created 
+ Container swarmstack-mosquitto-1 Creating 
+ Container swarmstack-mosquitto-1 Created 
+ Container swarmstack-mosquitto-1 Starting 
+ Container swarmstack-mosquitto-1 Started 
+# --- PHASE 1 nominal (15s) ---
+[sub] connected rc=Success
+m2i2a/equipe25/edge/sensors  {"ts": 1797207633537, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [33.86, 34.47, 35.03, 34.61, 33.87], "t_o": 18.89, "h": 61.3, "w": 38.569, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207633536, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.79, 34.49, 34.87, 34.47, 33.83], "t_o": 18.23, "h": 60.1, "w": 38.022, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207633538, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.04, 34.76, 35.07, 34.73, 34.02], "t_o": 18.58, "h": 56.2, "w": 38.185, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207633539, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.19, 34.87, 35.38, 34.83, 34.26], "t_o": 18.25, "h": 55.6, "w": 38.124, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207633540, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.13, 34.71, 35.26, 34.73, 34.1], "t_o": 21.18, "h": 62.0, "w": 38.146, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207634538, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [33.72, 34.23, 34.86, 34.37, 33.74], "t_o": 21.5, "h": 58.1, "w": 38.417, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207634538, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.06, 34.73, 35.21, 34.62, 34.16], "t_o": 18.47, "h": 59.2, "w": 38.454, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207634539, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [34.09, 34.67, 35.24, 34.76, 34.07], "t_o": 20.66, "h": 55.6, "w": 38.421, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207634540, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.22, 34.78, 35.17, 34.69, 34.15], "t_o": 18.09, "h": 59.6, "w": 38.101, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207634540, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [33.61, 34.35, 34.72, 34.24, 33.67], "t_o": 21.49, "h": 55.8, "w": 38.27, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207635539, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.12, 34.7, 35.21, 34.6, 34.02], "t_o": 19.44, "h": 63.8, "w": 38.575, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207635539, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [33.66, 34.27, 34.77, 34.32, 33.74], "t_o": 19.05, "h": 55.0, "w": 38.251, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207635539, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.91, 34.59, 35.03, 34.5, 33.92], "t_o": 20.7, "h": 55.5, "w": 38.54, "tic
+m2i2a/equipe25/edge/sensors  {"ts": 1797207635540, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.3, 34.88, 35.3, 34.8, 34.14], "t_o": 20.54, "h": 55.6, "w": 38.04, "tick
+m2i2a/equipe25/edge/sensors  {"ts": 1797207635540, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [33.7, 34.34, 34.78, 34.27, 33.7], "t_o": 18.41, "h": 58.6, "w": 38.015, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207636539, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.32, 34.83, 35.35, 34.87, 34.27], "t_o": 18.49, "h": 63.5, "w": 38.596, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207636540, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [33.97, 34.49, 34.99, 34.54, 33.93], "t_o": 21.32, "h": 56.6, "w": 38.014, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207636542, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.78, 34.34, 34.96, 34.42, 33.86], "t_o": 19.32, "h": 57.2, "w": 38.487, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207636541, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.37, 34.89, 35.47, 34.87, 34.37], "t_o": 21.91, "h": 63.6, "w": 38.418, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207636543, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.46, 35.05, 35.55, 35.04, 34.33], "t_o": 20.07, "h": 58.6, "w": 38.017, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207637541, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [33.58, 34.17, 34.76, 34.31, 33.61], "t_o": 21.75, "h": 64.9, "w": 38.573, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207637544, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.84, 34.44, 34.93, 34.43, 33.92], "t_o": 21.6, "h": 63.4, "w": 38.288, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207637544, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.18, 34.64, 35.25, 34.8, 34.18], "t_o": 21.0, "h": 59.8, "w": 38.107, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207637545, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [33.63, 34.38, 34.86, 34.23, 33.77], "t_o": 21.92, "h": 61.6, "w": 38.21, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207637545, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.2, 34.89, 35.43, 34.81, 34.21], "t_o": 21.79, "h": 62.2, "w": 38.102, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207638542, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [33.97, 34.54, 35.23, 34.67, 34.04], "t_o": 21.73, "h": 59.3, "w": 38.523, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207638544, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [34.2, 34.81, 35.32, 34.81, 34.28], "t_o": 19.04, "h": 59.2, "w": 38.079, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207638545, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.3, 34.92, 35.44, 35.01, 34.31], "t_o": 21.67, "h": 60.0, "w": 38.319, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207638546, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [33.92, 34.61, 35.06, 34.52, 34.08], "t_o": 18.69, "h": 59.7, "w": 38.435, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207638547, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.01, 34.65, 35.16, 34.7, 33.97], "t_o": 20.24, "h": 57.5, "w": 38.166, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207639542, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.22, 34.83, 35.37, 34.9, 34.21], "t_o": 20.45, "h": 60.1, "w": 38.307, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207639545, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [34.14, 34.76, 35.25, 34.84, 34.19], "t_o": 21.51, "h": 64.4, "w": 38.156, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207639547, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.14, 34.72, 35.08, 34.57, 34.04], "t_o": 18.29, "h": 57.4, "w": 38.044, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207639548, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.19, 34.81, 35.17, 34.78, 34.17], "t_o": 18.57, "h": 63.8, "w": 38.581, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207639548, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [33.87, 34.36, 34.87, 34.47, 33.84], "t_o": 18.65, "h": 59.3, "w": 38.309, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207640543, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [33.81, 34.43, 35.02, 34.38, 33.88], "t_o": 19.76, "h": 55.2, "w": 38.199, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207640547, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [34.1, 34.61, 35.3, 34.76, 34.19], "t_o": 18.42, "h": 57.7, "w": 38.024, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207640548, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.18, 34.75, 35.31, 34.91, 34.29], "t_o": 19.03, "h": 56.5, "w": 38.552, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207640548, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.1, 34.57, 35.07, 34.69, 34.04], "t_o": 18.29, "h": 64.4, "w": 38.381, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207640549, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.16, 34.91, 35.25, 34.91, 34.23], "t_o": 19.36, "h": 60.5, "w": 38.556, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207641544, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [33.74, 34.42, 34.86, 34.34, 33.75], "t_o": 18.2, "h": 57.0, "w": 38.187, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207641547, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.9, 34.4, 34.94, 34.38, 33.81], "t_o": 18.07, "h": 57.5, "w": 38.009, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207641548, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.2, 34.72, 35.28, 34.87, 34.11], "t_o": 21.28, "h": 59.3, "w": 38.297, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207641550, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [33.89, 34.43, 34.95, 34.44, 33.97], "t_o": 19.02, "h": 56.6, "w": 38.051, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207641550, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.25, 34.87, 35.41, 34.96, 34.24], "t_o": 21.33, "h": 62.1, "w": 38.382, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207642544, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.35, 34.91, 35.33, 34.82, 34.23], "t_o": 19.84, "h": 56.6, "w": 38.267, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207642548, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.9, 34.51, 34.92, 34.36, 33.9], "t_o": 19.24, "h": 58.6, "w": 38.001, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207642549, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [33.9, 34.51, 34.95, 34.51, 33.81], "t_o": 19.06, "h": 55.9, "w": 38.24, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207642551, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.28, 34.87, 35.5, 34.83, 34.35], "t_o": 20.57, "h": 55.4, "w": 38.501, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207642550, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [33.54, 34.19, 34.68, 34.25, 33.64], "t_o": 21.0, "h": 61.6, "w": 38.43, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207643545, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.34, 34.96, 35.48, 34.84, 34.32], "t_o": 20.02, "h": 63.3, "w": 38.483, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207643549, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [34.28, 34.94, 35.4, 34.9, 34.21], "t_o": 18.12, "h": 56.3, "w": 38.216, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207643550, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [33.75, 34.3, 34.81, 34.31, 33.72], "t_o": 19.96, "h": 55.0, "w": 38.479, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207643551, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.2, 34.81, 35.33, 34.71, 34.25], "t_o": 19.01, "h": 55.7, "w": 38.159, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207643552, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.12, 34.83, 35.38, 34.78, 34.16], "t_o": 19.92, "h": 61.8, "w": 38.46, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207644546, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.12, 34.61, 35.12, 34.64, 34.14], "t_o": 19.22, "h": 60.7, "w": 38.007, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207644549, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.6, 34.28, 34.79, 34.28, 33.61], "t_o": 20.07, "h": 59.6, "w": 38.28, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207644550, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [33.77, 34.23, 34.89, 34.38, 33.6], "t_o": 19.84, "h": 63.2, "w": 38.581, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207644552, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [33.77, 34.31, 34.88, 34.35, 33.65], "t_o": 21.59, "h": 59.9, "w": 38.015, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207644552, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [33.91, 34.5, 35.15, 34.5, 33.98], "t_o": 18.57, "h": 60.2, "w": 38.572, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207645546, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [33.6, 34.19, 34.66, 34.13, 33.57], "t_o": 19.26, "h": 63.4, "w": 38.001, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207645550, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [34.27, 34.72, 35.39, 34.84, 34.28], "t_o": 19.16, "h": 58.7, "w": 38.236, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207645550, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.42, 34.97, 35.48, 34.95, 34.31], "t_o": 18.41, "h": 63.3, "w": 38.171, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207645553, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.19, 34.79, 35.21, 34.75, 34.01], "t_o": 20.93, "h": 59.5, "w": 38.452, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207645553, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.3, 34.9, 35.45, 34.89, 34.32], "t_o": 21.82, "h": 63.8, "w": 38.487, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207646547, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.07, 34.63, 35.3, 34.64, 34.11], "t_o": 19.37, "h": 58.0, "w": 38.443, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207646550, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [34.33, 35.01, 35.44, 34.99, 34.36], "t_o": 18.67, "h": 56.6, "w": 38.125, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207646551, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.32, 34.87, 35.51, 35.02, 34.31], "t_o": 18.56, "h": 56.9, "w": 38.054, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207646554, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [33.99, 34.59, 35.03, 34.57, 34.11], "t_o": 18.5, "h": 60.0, "w": 38.378, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207646553, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [33.79, 34.42, 34.93, 34.49, 33.95], "t_o": 21.0, "h": 59.1, "w": 38.248, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207647548, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.23, 34.84, 35.34, 34.87, 34.28], "t_o": 21.82, "h": 63.5, "w": 38.524, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207647550, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.52, 34.26, 34.8, 34.21, 33.63], "t_o": 18.0, "h": 58.9, "w": 38.556, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207647552, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.33, 34.95, 35.31, 34.78, 34.19], "t_o": 20.09, "h": 61.8, "w": 38.565, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207647554, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.21, 34.83, 35.27, 34.79, 34.09], "t_o": 21.13, "h": 57.3, "w": 38.552, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207647555, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.08, 34.64, 35.17, 34.74, 34.16], "t_o": 18.45, "h": 55.7, "w": 38.315, "
+[emu] done: {"sent": 75, "alerts": 0, "verdicts": 0, "reconnects": 0, "errors": 0}
+# --- docker stop swarmstack-mosquitto-1 (broker failure) ---
+swarmstack-mosquitto-1
+# --- docker start swarmstack-mosquitto-1 (recovery) ---
+swarmstack-mosquitto-1
+# --- PHASE 2 post-restart recovery (15s) ---
+[sub] connected rc=Success
+m2i2a/equipe25/edge/sensors  {"ts": 1797207665906, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.86, 34.47, 35.03, 34.61, 33.87], "t_o": 18.89, "h": 61.3, "w": 38.569, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207665905, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [33.79, 34.49, 34.87, 34.47, 33.83], "t_o": 18.23, "h": 60.1, "w": 38.022, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207665906, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.04, 34.76, 35.07, 34.73, 34.02], "t_o": 18.58, "h": 56.2, "w": 38.185, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207665910, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.19, 34.87, 35.38, 34.83, 34.26], "t_o": 18.25, "h": 55.6, "w": 38.124, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207665910, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.13, 34.71, 35.26, 34.73, 34.1], "t_o": 21.18, "h": 62.0, "w": 38.146, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207666907, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.06, 34.73, 35.21, 34.62, 34.16], "t_o": 18.47, "h": 59.2, "w": 38.454, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207666908, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.09, 34.67, 35.24, 34.76, 34.07], "t_o": 20.66, "h": 55.6, "w": 38.421, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207666907, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.72, 34.23, 34.86, 34.37, 33.74], "t_o": 21.5, "h": 58.1, "w": 38.417, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207666911, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.22, 34.78, 35.17, 34.69, 34.15], "t_o": 18.09, "h": 59.6, "w": 38.101, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207666911, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [33.61, 34.35, 34.72, 34.24, 33.67], "t_o": 21.49, "h": 55.8, "w": 38.27, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207667908, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.66, 34.27, 34.77, 34.32, 33.74], "t_o": 19.05, "h": 55.0, "w": 38.251, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207667908, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.12, 34.7, 35.21, 34.6, 34.02], "t_o": 19.44, "h": 63.8, "w": 38.575, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207667908, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [33.91, 34.59, 35.03, 34.5, 33.92], "t_o": 20.7, "h": 55.5, "w": 38.54, "tic
+m2i2a/equipe25/edge/sensors  {"ts": 1797207667912, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [33.7, 34.34, 34.78, 34.27, 33.7], "t_o": 18.41, "h": 58.6, "w": 38.015, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207667911, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.3, 34.88, 35.3, 34.8, 34.14], "t_o": 20.54, "h": 55.6, "w": 38.04, "tick
+m2i2a/equipe25/edge/sensors  {"ts": 1797207668909, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.32, 34.83, 35.35, 34.87, 34.27], "t_o": 18.49, "h": 63.5, "w": 38.596, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207668909, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.97, 34.49, 34.99, 34.54, 33.93], "t_o": 21.32, "h": 56.6, "w": 38.014, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207668909, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.37, 34.89, 35.47, 34.87, 34.37], "t_o": 21.91, "h": 63.6, "w": 38.418, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207668912, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [33.78, 34.34, 34.96, 34.42, 33.86], "t_o": 19.32, "h": 57.2, "w": 38.487, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207668912, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.46, 35.05, 35.55, 35.04, 34.33], "t_o": 20.07, "h": 58.6, "w": 38.017, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207669909, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [33.58, 34.17, 34.76, 34.31, 33.61], "t_o": 21.75, "h": 64.9, "w": 38.573, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207669909, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.84, 34.44, 34.93, 34.43, 33.92], "t_o": 21.6, "h": 63.4, "w": 38.288, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207669910, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.18, 34.64, 35.25, 34.8, 34.18], "t_o": 21.0, "h": 59.8, "w": 38.107, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207669913, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.2, 34.89, 35.43, 34.81, 34.21], "t_o": 21.79, "h": 62.2, "w": 38.102, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207669913, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [33.63, 34.38, 34.86, 34.23, 33.77], "t_o": 21.92, "h": 61.6, "w": 38.21, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207670910, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [34.2, 34.81, 35.32, 34.81, 34.28], "t_o": 19.04, "h": 59.2, "w": 38.079, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207670909, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [33.97, 34.54, 35.23, 34.67, 34.04], "t_o": 21.73, "h": 59.3, "w": 38.523, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207670910, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.3, 34.92, 35.44, 35.01, 34.31], "t_o": 21.67, "h": 60.0, "w": 38.319, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207670914, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [33.92, 34.61, 35.06, 34.52, 34.08], "t_o": 18.69, "h": 59.7, "w": 38.435, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207670914, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.01, 34.65, 35.16, 34.7, 33.97], "t_o": 20.24, "h": 57.5, "w": 38.166, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207671910, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.22, 34.83, 35.37, 34.9, 34.21], "t_o": 20.45, "h": 60.1, "w": 38.307, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207671910, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [34.14, 34.76, 35.25, 34.84, 34.19], "t_o": 21.51, "h": 64.4, "w": 38.156, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207671910, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.14, 34.72, 35.08, 34.57, 34.04], "t_o": 18.29, "h": 57.4, "w": 38.044, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207671914, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.19, 34.81, 35.17, 34.78, 34.17], "t_o": 18.57, "h": 63.8, "w": 38.581, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207671914, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [33.87, 34.36, 34.87, 34.47, 33.84], "t_o": 18.65, "h": 59.3, "w": 38.309, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207672911, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.1, 34.61, 35.3, 34.76, 34.19], "t_o": 18.42, "h": 57.7, "w": 38.024, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207672910, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.81, 34.43, 35.02, 34.38, 33.88], "t_o": 19.76, "h": 55.2, "w": 38.199, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207672911, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.18, 34.75, 35.31, 34.91, 34.29], "t_o": 19.03, "h": 56.5, "w": 38.552, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207672915, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.16, 34.91, 35.25, 34.91, 34.23], "t_o": 19.36, "h": 60.5, "w": 38.556, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207672914, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.1, 34.57, 35.07, 34.69, 34.04], "t_o": 18.29, "h": 64.4, "w": 38.381, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207673911, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [33.74, 34.42, 34.86, 34.34, 33.75], "t_o": 18.2, "h": 57.0, "w": 38.187, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207673912, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [34.2, 34.72, 35.28, 34.87, 34.11], "t_o": 21.28, "h": 59.3, "w": 38.297, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207673912, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [33.9, 34.4, 34.94, 34.38, 33.81], "t_o": 18.07, "h": 57.5, "w": 38.009, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207673915, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.25, 34.87, 35.41, 34.96, 34.24], "t_o": 21.33, "h": 62.1, "w": 38.382, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207673915, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [33.89, 34.43, 34.95, 34.44, 33.97], "t_o": 19.02, "h": 56.6, "w": 38.051, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207674915, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.9, 34.51, 34.95, 34.51, 33.81], "t_o": 19.06, "h": 55.9, "w": 38.24, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207674913, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [33.9, 34.51, 34.92, 34.36, 33.9], "t_o": 19.24, "h": 58.6, "w": 38.001, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207674912, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.35, 34.91, 35.33, 34.82, 34.23], "t_o": 19.84, "h": 56.6, "w": 38.267, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207674917, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.28, 34.87, 35.5, 34.83, 34.35], "t_o": 20.57, "h": 55.4, "w": 38.501, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207674917, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [33.54, 34.19, 34.68, 34.25, 33.64], "t_o": 21.0, "h": 61.6, "w": 38.43, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207675913, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.34, 34.96, 35.48, 34.84, 34.32], "t_o": 20.02, "h": 63.3, "w": 38.483, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207675914, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.28, 34.94, 35.4, 34.9, 34.21], "t_o": 18.12, "h": 56.3, "w": 38.216, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207675917, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.75, 34.3, 34.81, 34.31, 33.72], "t_o": 19.96, "h": 55.0, "w": 38.479, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207675918, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.2, 34.81, 35.33, 34.71, 34.25], "t_o": 19.01, "h": 55.7, "w": 38.159, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207675919, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.12, 34.83, 35.38, 34.78, 34.16], "t_o": 19.92, "h": 61.8, "w": 38.46, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207676914, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.12, 34.61, 35.12, 34.64, 34.14], "t_o": 19.22, "h": 60.7, "w": 38.007, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207676915, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [33.6, 34.28, 34.79, 34.28, 33.61], "t_o": 20.07, "h": 59.6, "w": 38.28, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207676918, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [33.77, 34.23, 34.89, 34.38, 33.6], "t_o": 19.84, "h": 63.2, "w": 38.581, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207676918, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [33.91, 34.5, 35.15, 34.5, 33.98], "t_o": 18.57, "h": 60.2, "w": 38.572, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207676920, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [33.77, 34.31, 34.88, 34.35, 33.65], "t_o": 21.59, "h": 59.9, "w": 38.015, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207677914, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [33.6, 34.19, 34.66, 34.13, 33.57], "t_o": 19.26, "h": 63.4, "w": 38.001, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207677915, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.27, 34.72, 35.39, 34.84, 34.28], "t_o": 19.16, "h": 58.7, "w": 38.236, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207677919, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [34.42, 34.97, 35.48, 34.95, 34.31], "t_o": 18.41, "h": 63.3, "w": 38.171, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207677920, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.3, 34.9, 35.45, 34.89, 34.32], "t_o": 21.82, "h": 63.8, "w": 38.487, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207677921, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.19, 34.79, 35.21, 34.75, 34.01], "t_o": 20.93, "h": 59.5, "w": 38.452, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207678915, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.07, 34.63, 35.3, 34.64, 34.11], "t_o": 19.37, "h": 58.0, "w": 38.443, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207678916, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [34.33, 35.01, 35.44, 34.99, 34.36], "t_o": 18.67, "h": 56.6, "w": 38.125, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207678920, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [34.32, 34.87, 35.51, 35.02, 34.31], "t_o": 18.56, "h": 56.9, "w": 38.054, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207678921, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [33.79, 34.42, 34.93, 34.49, 33.95], "t_o": 21.0, "h": 59.1, "w": 38.248, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207678922, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [33.99, 34.59, 35.03, 34.57, 34.11], "t_o": 18.5, "h": 60.0, "w": 38.378, "t
+m2i2a/equipe25/edge/sensors  {"ts": 1797207679916, "team": "m2i2a/equipe03", "key": 3, "sample_ms": 1000, "t_i": [34.23, 34.84, 35.34, 34.87, 34.28], "t_o": 21.82, "h": 63.5, "w": 38.524, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207679917, "team": "m2i2a/equipe02", "key": 2, "sample_ms": 1000, "t_i": [33.52, 34.26, 34.8, 34.21, 33.63], "t_o": 18.0, "h": 58.9, "w": 38.556, "ti
+m2i2a/equipe25/edge/sensors  {"ts": 1797207679921, "team": "m2i2a/equipe01", "key": 1, "sample_ms": 1000, "t_i": [34.33, 34.95, 35.31, 34.78, 34.19], "t_o": 20.09, "h": 61.8, "w": 38.565, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207679921, "team": "m2i2a/equipe05", "key": 5, "sample_ms": 1000, "t_i": [34.21, 34.83, 35.27, 34.79, 34.09], "t_o": 21.13, "h": 57.3, "w": 38.552, "
+m2i2a/equipe25/edge/sensors  {"ts": 1797207679922, "team": "m2i2a/equipe04", "key": 4, "sample_ms": 1000, "t_i": [34.08, 34.64, 35.17, 34.74, 34.16], "t_o": 18.45, "h": 55.7, "w": 38.315, "
+[emu] done: {"sent": 75, "alerts": 0, "verdicts": 0, "reconnects": 0, "errors": 0}
+==================================================================
+# broker log (connections under auth):
+mosquitto-1  | 1797207633: New client connected from 172.21.0.1:34954 as emu-hive-03 (p4, c1, k60, u'edge25').
+mosquitto-1  | 1797207633: New client connected from 172.21.0.1:34962 as emu-hive-01 (p4, c1, k60, u'edge25').
+mosquitto-1  | 1797207633: New client connected from 172.21.0.1:34976 as emu-hive-02 (p4, c1, k60, u'edge25').
+mosquitto-1  | 1797207633: New client connected from 172.21.0.1:34990 as emu-hive-04 (p4, c1, k60, u'edge25').
+mosquitto-1  | 1797207633: New client connected from 172.21.0.1:35006 as emu-hive-05 (p4, c1, k60, u'edge25').
+mosquitto-1  | 1797207663: New client connected from 172.21.0.1:47432 as wp4-evidence-sub (p4, c1, k30, u'fog25').
+mosquitto-1  | 1797207665: New client connected from 172.21.0.1:47458 as emu-hive-01 (p4, c1, k60, u'edge25').
+mosquitto-1  | 1797207665: New client connected from 172.21.0.1:47448 as emu-monitor (p4, c1, k60, u'edge25').
+mosquitto-1  | 1797207665: New client connected from 172.21.0.1:47466 as emu-hive-02 (p4, c1, k60, u'edge25').
+mosquitto-1  | 1797207665: New client connected from 172.21.0.1:47474 as emu-hive-03 (p4, c1, k60, u'edge25').
+mosquitto-1  | 1797207665: New client connected from 172.21.0.1:47476 as emu-hive-05 (p4, c1, k60, u'edge25').
+mosquitto-1  | 1797207665: New client connected from 172.21.0.1:47492 as emu-hive-04 (p4, c1, k60, u'edge25').
+# edge/sensors lines captured: 150
+ Container swarmstack-mosquitto-1 Stopping 
+ Container swarmstack-mosquitto-1 Stopped 
+ Container swarmstack-mosquitto-1 Removing 
+ Container swarmstack-mosquitto-1 Removed 
+ Network swarmstack_default Removing 
+ Network swarmstack_default Removed 
