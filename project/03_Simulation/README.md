@@ -66,13 +66,13 @@
       alert dispatch to linked chat → normal telemetry silent → `/unlink`) [M];
       real bot `@SwarmSense_Bot` verified via `getMe` + UI auto-load (token in
       git-ignored `cloud/.env`, never committed). See `docs/06_...md`
-- [x] Tailscale Funnel Wokwi→own-Fog experiment — run 2026-12-14
-      (`tailscale_funnel_test.sh`, `docs/06_...md` §3): funnel TLS path verified
-      from host (chain + auth publish delivered), but Wokwi ESP32 TCP-connect
-      to the funnel edge fails (`rc=-2` raw+TLS, DNS resolves OK —
-      `logs/wokwi_funnel_dns.log`/`_raw.log`/`_tls.log`). Conclusion: not a
-      viable demo path today (EMQX Cloud remains the Wokwi path); funnel
-      reset + broker stopped after the test
+- [x] Tailscale Funnel Wokwi→own-Fog — **solved 2026-12-14**
+      (`tailscale_funnel_test.sh`, `docs/06_...md` §3): port 443 +
+      TLS-terminated + CA pinning + firmware NTP-wait → Wokwi ESP32
+      `[com] mqtt connected` to own Mosquitto (`logs/wokwi_funnel_443_connected.log`;
+      root cause was the unsynced ESP32 clock failing cert date validation —
+      insecure-mode and NTP-wait logs in `logs/wokwi_funnel_*`). Funnel reset
+      + broker stopped after the test; restart via the script
 - [x] **E2E suite** — `e2e_test.py` (run: `python3 e2e_test.py --quick`):
       **16/16 PASS** 2026-12-10 (Fog unit fixes, live chain + outage spool
       recovery incl. `fog_verdict`, Cloud token 401/200, broker ACL)

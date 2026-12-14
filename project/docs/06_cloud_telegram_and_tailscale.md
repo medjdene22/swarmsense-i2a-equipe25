@@ -50,32 +50,31 @@ Implemented in `cloud/` (FastAPI + **PostgreSQL** via SQLAlchemy — redesigned
   `MQTT_CA` (fetch with `openssl s_client -showcerts`), Tailscale forwards
   plaintext to Mosquitto after termination.
 
-**Status (2026-12-14): experiment executed — works locally, Wokwi→edge path fails.**
+**Status (2026-12-14): SOLVED — Wokwi → own Fog via Funnel works on port 443.**
 Done with the owner's one-time `sudo tailscale set --operator=$USER`, then
-`03_Simulation/tailscale_funnel_test.sh`:
+`03_Simulation/tailscale_funnel_test.sh`. Isolation trail (all logs in
+`03_Simulation/logs/wokwi_funnel_*.log`):
 
-- ✅ Funnel TLS-terminated TCP enabled:
-  `tcp://imad-hp-elitebook-840-g5.tailda639a.ts.net:8883 → localhost:1883`
-  (authenticated compose Mosquitto).
-- ✅ Host probe via funnel hostname: TLS handshake with the presented chain
-  (Let's Encrypt YE2 → ISRG Root YE → Root X2, + appended public Root X1),
-  `edge25` publish delivered to a `fog25` subscriber; broker logged both
-  authenticated connections. (Local resolver needed
-  `tailscale set --accept-dns=true` — this LAN's DNS NXDOMAINs `*.ts.net`;
-  reverted afterwards.)
-- ❌ **Wokwi ESP32 → funnel edge fails**: DNS resolves correctly inside
-  Wokwi (`…ts.net → 176.58.90.46`, `logs/wokwi_funnel_dns.log`), but TCP
-  connect returns PubSubClient `rc=-2` in **both** raw-TCP and
-  TLS-terminated modes (`logs/wokwi_funnel_raw.log`, `wokwi_funnel_tls.log`);
-  direct connections to the edge IP from the host LAN also fail. The public
-  Funnel edge is not reachable from the Wokwi gateway in this setup.
+- ✅ Funnel TLS-terminated TCP on **443** → authenticated compose Mosquitto.
+  Host probe via funnel hostname: TLS chain verified (Let's Encrypt YE2 →
+  ISRG Root YE → Root X2, + appended public Root X1), `edge25` publish
+  delivered to a `fog25` subscriber.
+- ❌ First attempts on **8883** failed everywhere (host→edge-IP and
+  Wokwi→edge): that port toward the Tailscale edge is unreachable from
+  Wokwi's gateway and this LAN; **443 works** (host→edge-IP TLS verified).
+- ❌ Raw TCP (no TLS) times out (`rc=-4`): the edge demuxes by TLS SNI, so
+  raw MQTT bytes are never routed — TLS-terminated is required.
+- 🔍 With `setInsecure()` (test build only) the ESP32 **connected** —
+  proving TCP + TLS + SNI routing were all fine and isolating the failure
+  to **certificate validation**: the ESP32 clock starts at the epoch, so
+  the 2026-valid Let's Encrypt cert failed the date check.
+- ✅ **Fix (now in repo firmware):** when `MQTT_TLS`, wait bounded ≤10 s for
+  NTP sync before the comms task connects. Rebuilt repo firmware then
+  connected **with full CA pinning** (`[com] mqtt connected`, broker logged
+  `esp32-equipe25-edge`) — `logs/wokwi_funnel_443_connected.log`.
 - The funnel was **reset and the broker stopped** after the experiment
-  (no public exposure left running).
-
-**Conclusion:** Funnel-to-own-Fog is not a viable Wokwi demo path today.
-The proven demo path remains EMQX Cloud TLS (F.4-B). Re-running the script
-remains one command (`bash ../03_Simulation/tailscale_funnel_test.sh`) if
-Tailscale/Wokwi edge routing changes.
+  (no public exposure left running); restart anytime with the script
+  (defaults now: TLS-terminated, port 443).
 
 **Security (read before enabling):** Funnel makes the port reachable from the
 **public internet**. Only ever funnel the authenticated compose Mosquitto

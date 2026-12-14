@@ -399,6 +399,13 @@ void setup() {
 #endif
 
   configTime(0, 0, "pool.ntp.org");   // hour-of-day feature (best effort)
+#if MQTT_TLS
+  // TLS validates cert dates against the device clock, which starts at the
+  // epoch in simulation: wait (bounded 10 s) for NTP sync before taskCom
+  // connects, else valid certs fail as "not yet valid" (proven 2026-12-14
+  // against the Tailscale Funnel endpoint; insecure mode connected instantly).
+  for (int i = 0; i < 50 && !timeSynced(); i++) delay(200);
+#endif
 
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setCallback(onMqttMessage);

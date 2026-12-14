@@ -18,7 +18,9 @@
 set -u
 cd "$(dirname "$0")/../fog" || exit 1
 MODE="${MODE:-tls-terminated}"
-FUNNEL_PORT="${FUNNEL_PORT:-8883}"
+# 443 proven 2026-12-14 (Wokwi ESP32 + CA pinning + NTP-wait connects);
+# 8883 to the funnel edge was unreachable from Wokwi and this LAN.
+FUNNEL_PORT="${FUNNEL_PORT:-443}"
 PY="${PYTHON:-python3}"
 
 command -v tailscale >/dev/null || { echo "tailscale not installed"; exit 1; }

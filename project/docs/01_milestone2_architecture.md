@@ -90,7 +90,7 @@ subscribes requesting QoS 1/2, but effective delivery QoS is the publisher's.)
   | `broker.emqx.io:1883` (public, anonymous) | F.4-A | quick Wokwi/emu tests, RTT measurements, robustness scripts | reachable from Wokwi-GUEST; zero setup |
   | EMQX Cloud `…emqxsl.com:8883` (TLS + user/pass) | F.4-B | Edge **live** path (`edge/wokwi/config.h`, git-ignored), Fog TLS test (`03_Simulation/emqx_tls_test.sh`) | graded TLS proof on the real Edge→Fog hop, CA-pinned |
   | Own **Mosquitto** in Docker (`fog/docker-compose.yml`) | F.4-C/E | Fog/Node-RED/emulator locally, ACL proof, `docker stop` robustness | full auth+ACL control; Wokwi-GUEST cannot reach a PC-localhost broker, so the *simulated Edge* uses A/B while Fog-side components prove C/E |
-  | Own Mosquitto via **Tailscale Funnel** (`…ts.net:8883`) | F.4-C variant | Wokwi → own Fog demo without a public broker | experiment run 2026-12-14 (`docs/06_...md` §3): host/tailnet path + TLS chain verified, but **Wokwi→funnel-edge TCP fails** (`rc=-2`, DNS OK) in raw and TLS modes — not a viable demo path today; funnel reset after test |
+  | Own Mosquitto via **Tailscale Funnel** (`…ts.net:443`) | F.4-C variant | Wokwi → own Fog demo without a public broker | **proven 2026-12-14** (`docs/06_...md` §3): TLS-terminated 443 + CA pinning + firmware NTP-wait → Wokwi ESP32 connected to own Mosquitto; 8883-to-edge unreachable, raw TCP unrouted (SNI demux). Funnel stopped after test |
 
   A real broker on the Edge→Fog hop is mandatory (F.2) — all three paths cross a real
   network broker, never a shared file. Evidence: `logs/wp4_own_broker_2026-12-14.log`
