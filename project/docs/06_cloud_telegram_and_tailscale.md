@@ -2,7 +2,9 @@
 
 ## 1. Per-apiary Cloud UI and Telegram linking
 
-Implemented in `cloud/app.py` (FastAPI, SQLite, stdlib-only Telegram client):
+Implemented in `cloud/` (FastAPI + **PostgreSQL** via SQLAlchemy — redesigned
+2026-12-14, Postgres-only, no SQLite/legacy carry-over; schema in
+`cloud/models.py`, details in `cloud/README.md`; stdlib-only Telegram client):
 
 - **UI** at `GET /ui` (also `/`): create an apiary → get its **link code** →
   assign hives (`hive_id`, e.g. `hive-001`) → see linked Telegram chats and
@@ -20,9 +22,9 @@ Implemented in `cloud/app.py` (FastAPI, SQLite, stdlib-only Telegram client):
   an `…/edge/alerts` payload) for a hive assigned to an apiary are pushed to
   all its linked chats (per-hive+class dedupe, default 120 s; log in
   `alert_log`). Normal telemetry never dispatches.
-- **Token handling**: `TELEGRAM_BOT_TOKEN` env var, or a git-ignored
-  `cloud/telegram.env` (local demo). **Never commit the token.** The bot
-  username in the deployed local instance is resolved live via `getMe`.
+- **Token handling**: `TELEGRAM_BOT_TOKEN` env var (via git-ignored
+  `cloud/.env` for compose — see `cloud/.env.example`). **Never commit the
+  token.** The bot username is resolved live via `getMe`.
 - **Test**: `03_Simulation/telegram_e2e_test.py` — 9/9 PASS against a local
   stub Telegram API (link → alert → no-spam → unlink), no real traffic needed.
 

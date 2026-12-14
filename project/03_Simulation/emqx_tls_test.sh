@@ -25,9 +25,18 @@ for v in MQTT_HOST MQTT_PORT MQTT_TLS MQTT_CA_FILE MQTT_USER MQTT_PASSWORD; do
   fi
 done
 mkdir -p "$LOGS"
-rm -f /tmp/cloud_emqx.db /tmp/fog_emqx.db
+rm -f /tmp/fog_emqx.db
 
-(cd "$ROOT/cloud" && CLOUD_DB=/tmp/cloud_emqx.db exec python3 -m uvicorn app:app --port 8000 >"$LOGS/emqx_cloud.log" 2>&1) &
+# Cloud is Postgres-only: ephemeral container unless DATABASE_URL is preset
+PG_NAME="swarm-emqx-pg-$$"; PG_STARTED=0
+if [ -z "${DATABASE_URL:-}" ]; then
+  docker run -d --rm --name "$PG_NAME" -e POSTGRES_PASSWORD=test -e POSTGRES_DB=swarmtest \
+    -p 127.0.0.1:55442:5432 postgres:16-alpine >/dev/null || { echo "ERROR: cannot start PostgreSQL container (docker?)"; exit 1; }
+  DATABASE_URL="postgresql+psycopg://postgres:test@127.0.0.1:55442/swarmtest"; export DATABASE_URL; PG_STARTED=1
+  for _ in $(seq 1 60); do docker exec "$PG_NAME" pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
+fi
+
+(cd "$ROOT/cloud" && exec python3 -m uvicorn app:app --port 8000 >"$LOGS/emqx_cloud.log" 2>&1) &
 CLOUD_PID=$!
 sleep 3
 
@@ -48,4 +57,5 @@ echo "=== cloud stats:"
 curl -s --max-time 5 http://127.0.0.1:8000/api/stats
 echo
 kill "$FOG_PID" "$CLOUD_PID" 2>/dev/null
+[ "$PG_STARTED" = 1 ] && docker rm -f "$PG_NAME" >/dev/null 2>&1
 echo "=== evidence run done"

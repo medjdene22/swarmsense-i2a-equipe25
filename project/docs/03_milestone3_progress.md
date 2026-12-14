@@ -375,3 +375,15 @@ of the broker for 8 s mid-test, restart, post-restart recovery 75/75
 No WP4 code changed in this closure (service/cloud/firmware are byte-identical
 to the Dec-10 E2E-verified state); WP4's only remaining *declared* limitation
 is publisher QoS 0, justified per topic in §2 of the architecture doc.
+
+**PostgreSQL Cloud redesign (2026-12-14).** The Cloud was rebuilt cleanly on
+PostgreSQL (SQLAlchemy models in `cloud/models.py`: `apiaries`, `hives`,
+`measurements` JSONB + extracted topic/score, `telegram_links`, `alert_logs`,
+`model_versions`) — SQLite code, `cloud.db` and the `telegram.env` mechanism
+deleted, no legacy endpoints kept. New Fog→Cloud ingest contract v2
+(`{hive_key, observed_at_ms, topic, fields, fog_verdict}`; Fog, benchmark and
+both shell scripts updated). Verified: `telegram_e2e_test.py` 9/9 (ephemeral
+PG container), main E2E suite 16/16 (Phase B now asserts via PG-backed API —
+61 spooled measurements flushed after outage), and the full
+`cloud/docker-compose.yml` stack (health/ingest/query smoke). Schema/run
+docs: `cloud/README.md`.

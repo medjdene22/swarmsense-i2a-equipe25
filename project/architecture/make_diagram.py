@@ -133,7 +133,7 @@ parts.append('<text x="730" y="551" font-size="10.8" text-anchor="middle" fill="
 parts.append(box(1020, 135, 400, 100, "", fill="#f3e5f5", stroke="#8e24aa"))
 parts.append('<text x="1220" y="160" font-size="12.5" font-weight="700" text-anchor="middle" fill="#6a1b9a">FastAPI REST + storage</text>')
 parts.append('<text x="1220" y="182" font-size="10.8" text-anchor="middle" fill="#6a1b9a">POST /api/measurements · GET /api/model/latest</text>')
-parts.append('<text x="1220" y="201" font-size="10.8" text-anchor="middle" fill="#6a1b9a">SQLite · InfluxDB/Grafana · global dashboard</text>')
+parts.append('<text x="1220" y="201" font-size="10.8" text-anchor="middle" fill="#6a1b9a">PostgreSQL · InfluxDB/Grafana · global dashboard</text>')
 
 parts.append(box(1020, 253, 400, 100, "", fill="#ffffff", stroke="#8e24aa"))
 parts.append('<text x="1220" y="278" font-size="12.5" font-weight="700" text-anchor="middle" fill="#6a1b9a">Training &amp; model registry</text>')

@@ -65,7 +65,7 @@
       API): **9/9 PASS** 2026-12-14 (create apiary → `/link CODE` poller bind →
       alert dispatch to linked chat → normal telemetry silent → `/unlink`) [M];
       real bot `@SwarmSense_Bot` verified via `getMe` + UI auto-load (token in
-      git-ignored `cloud/telegram.env`, never committed). See `docs/06_...md`
+      git-ignored `cloud/.env`, never committed). See `docs/06_...md`
 - [x] Tailscale Funnel Wokwi→own-Fog experiment — run 2026-12-14
       (`tailscale_funnel_test.sh`, `docs/06_...md` §3): funnel TLS path verified
       from host (chain + auth publish delivered), but Wokwi ESP32 TCP-connect

@@ -15,8 +15,17 @@ LOGS="$ROOT/03_Simulation/logs"
 mkdir -p "$LOGS"
 CLOUD_URL="http://127.0.0.1:8000/api/stats"
 
+# Cloud is Postgres-only: ephemeral container unless DATABASE_URL is preset
+PG_NAME="swarm-robust-pg-$$"; PG_STARTED=0
+if [ -z "${DATABASE_URL:-}" ]; then
+  docker run -d --rm --name "$PG_NAME" -e POSTGRES_PASSWORD=test -e POSTGRES_DB=swarmtest \
+    -p 127.0.0.1:55441:5432 postgres:16-alpine >/dev/null || { echo "ERROR: cannot start PostgreSQL container (docker?)"; exit 1; }
+  DATABASE_URL="postgresql+psycopg://postgres:test@127.0.0.1:55441/swarmtest"; export DATABASE_URL; PG_STARTED=1
+  for _ in $(seq 1 60); do docker exec "$PG_NAME" pg_isready -U postgres >/dev/null 2>&1 && break; sleep 1; done
+fi
+
 echo "== Part A: cloud outage =="
-(cd "$ROOT/cloud" && CLOUD_DB=/tmp/cloud_robust.db exec python3 -m uvicorn app:app --port 8000 >"$LOGS/cloud.log" 2>&1) & echo $! > /tmp/swarm_cloud.pid
+(cd "$ROOT/cloud" && exec python3 -m uvicorn app:app --port 8000 >"$LOGS/cloud.log" 2>&1) & echo $! > /tmp/swarm_cloud.pid
 sleep 4
 (cd "$ROOT/fog/fog" && MQTT_HOST="$BROKER" MQTT_USER= MQTT_PASSWORD= CLOUD_URL=http://127.0.0.1:8000 SQLITE_PATH=/tmp/fog_robust.db MODEL_PATH=model_fog.joblib \
   exec python3 service.py >"$LOGS/fog.log" 2>&1) & echo $! > /tmp/swarm_fog.pid
@@ -37,7 +46,7 @@ SPOOLED=$(python3 -c "import sqlite3;print(sqlite3.connect('/tmp/fog_robust.db')
 echo "rows spooled while cloud down: $SPOOLED"
 
 echo "-- restarting cloud API ..."
-(cd "$ROOT/cloud" && CLOUD_DB=/tmp/cloud_robust.db exec python3 -m uvicorn app:app --port 8000 >>"$LOGS/cloud.log" 2>&1) & echo $! > /tmp/swarm_cloud.pid
+(cd "$ROOT/cloud" && exec python3 -m uvicorn app:app --port 8000 >>"$LOGS/cloud.log" 2>&1) & echo $! > /tmp/swarm_cloud.pid
 echo "waiting for the 30 s flush cycle ..."
 sleep 45
 C2=$(curl -s --max-time 5 "$CLOUD_URL" | python3 -c "import sys,json;print(json.load(sys.stdin)['measurements'])")
@@ -50,4 +59,5 @@ python3 "$ROOT/ia/emu_apiary.py" --broker "$BROKER" --hives 5 --duration 40 --ra
 tail -1 "$LOGS/emu_broker_outage.log"
 
 kill "$(cat /tmp/swarm_fog.pid)" "$(cat /tmp/swarm_cloud.pid)" 2>/dev/null
+[ "$PG_STARTED" = 1 ] && docker rm -f "$PG_NAME" >/dev/null 2>&1
 echo "== done; logs in $LOGS =="

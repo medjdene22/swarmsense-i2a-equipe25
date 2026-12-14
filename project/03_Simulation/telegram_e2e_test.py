@@ -100,7 +100,21 @@ def main():
     threading.Thread(target=stub.serve_forever, daemon=True).start()
     cloud_port = free_port()
     tmp = tempfile.mkdtemp(prefix="swarm-tg-")
-    env = {**os.environ, "CLOUD_DB": os.path.join(tmp, "cloud.db"),
+    # ephemeral PostgreSQL (the Cloud is Postgres-only since 2026-12-14)
+    pg_port = free_port()
+    pg_name = f"swarm-tg-pg-{os.getpid()}"
+    subprocess.run(["docker", "run", "-d", "--rm", "--name", pg_name,
+                    "-e", "POSTGRES_PASSWORD=test", "-e", "POSTGRES_DB=swarmtest",
+                    "-p", f"127.0.0.1:{pg_port}:5432", "postgres:16-alpine"],
+                   capture_output=True, timeout=300, check=True)
+    for _ in range(60):
+        r = subprocess.run(["docker", "exec", pg_name, "pg_isready", "-U", "postgres"],
+                           capture_output=True)
+        if r.returncode == 0:
+            break
+        time.sleep(1)
+    env = {**os.environ,
+           "DATABASE_URL": f"postgresql+psycopg://postgres:test@127.0.0.1:{pg_port}/swarmtest",
            "TELEGRAM_BOT_TOKEN": "test-token-not-real",
            "TELEGRAM_API_BASE": f"http://127.0.0.1:{stub_port}",
            "TELEGRAM_POLL_INTERVAL_S": "1", "CLOUD_API_TOKEN": ""}
@@ -125,7 +139,7 @@ def main():
         code = apiary.get("link_code", "")
         check("T2 create apiary", st == 200 and bool(code), str(apiary))
         aid = apiary.get("id")
-        st, _ = http("POST", f"{base}/api/apiaries/{aid}/hives", {"hive_id": "hive-001"})
+        st, _ = http("POST", f"{base}/api/apiaries/{aid}/hives", {"hive_key": "hive-001"})
         check("T2 assign hive-001", st == 200)
 
         StubTelegram.updates.append({"update_id": 101, "message": {
@@ -134,8 +148,10 @@ def main():
         linked = wait_until(lambda: bool(http("GET", f"{base}/api/apiaries/{aid}/telegram")[1].get("links")), 20, "telegram link")
         check("T3 /link bound chat 424242", linked)
 
-        alert = {"ts": 1700000000000, "key": "hive-001", "class": "imminent",
-                 "explain": "weight range 1.20 kg in window, gradient +1.00 C",
+        alert = {"hive_key": "hive-001", "observed_at_ms": 1700000000000,
+                 "topic": "m2i2a/equipe25/edge/alerts",
+                 "fields": {"class": "imminent",
+                            "explain": "weight range 1.20 kg in window, gradient +1.00 C"},
                  "fog_verdict": {"topic": "m2i2a/equipe25/edge/alerts", "anomaly_score": 0.87, "model": "fog"}}
         http("POST", f"{base}/api/measurements", alert)
         got = wait_until(lambda: any(str(s.get("chat_id")) == "424242" and "ALERT" in s.get("text", "")
@@ -144,7 +160,8 @@ def main():
 
         n0 = len(StubTelegram.sent)
         http("POST", f"{base}/api/measurements",
-             {"ts": 1700000060000, "key": "hive-001", "w": 42.0,
+             {"hive_key": "hive-001", "observed_at_ms": 1700000060000,
+              "topic": "m2i2a/equipe25/edge/sensors", "fields": {"w": 42.0},
               "fog_verdict": {"topic": "m2i2a/equipe25/edge/sensors", "anomaly_score": 0.99, "model": "fog"}})
         time.sleep(3)
         check("T5 normal telemetry sends nothing", len(StubTelegram.sent) == n0)
@@ -159,6 +176,7 @@ def main():
             cloud.wait(timeout=10)
         except subprocess.TimeoutExpired:
             cloud.kill()
+        subprocess.run(["docker", "rm", "-f", pg_name], capture_output=True)
         stub.shutdown()
     print(f"\n=== {sum(RESULTS)}/{len(RESULTS)} checks PASS ===")
     return 0 if all(RESULTS) else 1

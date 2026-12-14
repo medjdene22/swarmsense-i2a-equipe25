@@ -150,10 +150,29 @@ def peer_relative_score(payload: dict) -> float:
     return score_and_features(payload)[0]
 
 
-def forward_cloud(payload: dict) -> bool:
+def cloud_body(enriched: dict, topic: str | None = None) -> dict:
+    """Build the Cloud ingest v2 envelope (PostgreSQL cloud, 2026-12-14):
+    {hive_key, observed_at_ms, topic, fields:{device payload}, fog_verdict}."""
+    fields = {k: v for k, v in enriched.items() if k != "fog_verdict"}
+    try:
+        ts = int(enriched.get("ts", time.time() * 1000))
+    except (TypeError, ValueError):
+        ts = int(time.time() * 1000)
+    return {
+        "hive_key": str(enriched.get("key") or enriched.get("hive")
+                        or enriched.get("team") or "?"),
+        # device millis() uptime is not a wall clock: stamp receipt time instead
+        "observed_at_ms": ts if ts >= 946_684_800_000 else int(time.time() * 1000),
+        "topic": topic or (enriched.get("fog_verdict") or {}).get("topic"),
+        "fields": fields,
+        "fog_verdict": enriched.get("fog_verdict"),
+    }
+
+
+def forward_cloud(payload: dict, topic: str | None = None) -> bool:
     try:
         headers = {"X-API-Key": CLOUD_API_TOKEN} if CLOUD_API_TOKEN else {}
-        r = requests.post(f"{CLOUD_URL}/api/measurements", json=payload,
+        r = requests.post(f"{CLOUD_URL}/api/measurements", json=cloud_body(payload, topic),
                           headers=headers, timeout=5)
         return r.ok
     except requests.RequestException:
@@ -226,7 +245,7 @@ def _handle_message(client, msg):
     influx_write(d, verdict, feats)
 
     # forward to cloud (REST) or keep spooled
-    if forward_cloud(enriched):
+    if forward_cloud(enriched, msg.topic):
         db.execute("UPDATE spool SET forwarded=1 WHERE ts=? AND topic=?", (ts, msg.topic))
         db.commit()
     else:
@@ -238,7 +257,7 @@ def flush_spool(client):
     already enriched with fog_verdict, so retries match the live path)."""
     for ts, topic, payload in db.execute(
             "SELECT ts, topic, payload FROM spool WHERE forwarded=0 LIMIT 200"):
-        if forward_cloud(json.loads(payload)):
+        if forward_cloud(json.loads(payload), topic):
             db.execute("UPDATE spool SET forwarded=1 WHERE ts=? AND topic=?", (ts, topic))
     db.commit()
 

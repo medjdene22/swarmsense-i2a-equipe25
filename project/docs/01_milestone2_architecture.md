@@ -28,7 +28,7 @@ upwards (cascaded inference, see §4).
 EDGE (ESP32, Wokwi)                 FOG (Docker: mosquitto + node-red + python)      CLOUD (VM / free tier)
 ─────────────────────               ─────────────────────────────────────────        ──────────────────────
 sensors → taskAcq → queue           MQTT broker (auth+ACL)                           FastAPI REST
-          taskInfer (TinyML tree)   inference service (HistGB, peer-relative)      SQLite (+InfluxDB/Grafana)
+          taskInfer (TinyML tree)   inference service (HistGB, peer-relative)      PostgreSQL (+InfluxDB/Grafana)
           taskCom  (MQTT)    ──MQTT──▶  aggregates, nuisance mask                ──HTTPS REST──▶
 alerts (retained, explainable) ──▶  alert engine → Telegram/SMS bridge              training / retraining
 ambiguous window (escalate)  ──▶                                                ──pull model vN+1──▶ Fog
@@ -47,7 +47,11 @@ config / thresholds (OTA-sim) ◀──  retained message …/edge/commande/mode
 | `m2i2a/equipe25/cloud/aggregate` | F→C | minute aggregates | bridged to REST | Cloud is REST-facing (FastAPI) |
 
 Fog → Cloud link is **REST** (`POST /api/measurements`, `GET /api/model/latest`) —
-the spec requires both an MQTT and an HTTP/REST interface (E5). The Cloud accepts an
+the spec requires both an MQTT and an HTTP/REST interface (E5). Ingest contract v2
+(Postgres cloud, 2026-12-14): the Fog wraps each message as
+`{hive_key, observed_at_ms, topic, fields:{device payload}, fog_verdict}`; the Cloud
+auto-registers hives, stores `fields` as JSONB with extracted topic/score columns, and
+dispatches Telegram alerts per apiary (see `cloud/README.md`, `docs/06_...md`). The Cloud accepts an
 optional `X-API-Key` token (`CLOUD_API_TOKEN` on both sides; TLS is terminated in front
 of uvicorn in a real deployment — plain HTTP is for the local simulation only).
 

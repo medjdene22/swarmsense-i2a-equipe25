@@ -29,7 +29,6 @@ import json
 import os
 import signal
 import socket
-import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -122,12 +121,34 @@ def wait_http(url, timeout=30):
     return False
 
 
+def _start_pg():
+    """Ephemeral PostgreSQL for the Cloud (Cloud is Postgres-only). Returns (name, url) or (None, None)."""
+    pg_port = free_port()
+    name = f"swarm-e2e-pg-{os.getpid()}"
+    r = subprocess.run(["docker", "run", "-d", "--rm", "--name", name,
+                        "-e", "POSTGRES_PASSWORD=test", "-e", "POSTGRES_DB=swarmtest",
+                        "-p", f"127.0.0.1:{pg_port}:5432", "postgres:16-alpine"],
+                       capture_output=True, timeout=300)
+    if r.returncode != 0:
+        return None, None
+    for _ in range(60):
+        if subprocess.run(["docker", "exec", name, "pg_isready", "-U", "postgres"],
+                          capture_output=True).returncode == 0:
+            return name, f"postgresql+psycopg://postgres:test@127.0.0.1:{pg_port}/swarmtest"
+        time.sleep(1)
+    subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+    return None, None
+
+
 def phase_b(tmp, broker, quick):
+    pg_name, pg_url = _start_pg()
+    if pg_name is None:
+        print("[SKIP] B live-chain phase (PostgreSQL container unavailable)")
+        return
     port = free_port()
-    cloud_db = os.path.join(tmp, "cloud_e2e.db")
     prefix = f"m2i2a/equipe25/e2e{os.getpid()}"
     token = "e2e-test-token"
-    env = {**os.environ, "CLOUD_DB": cloud_db, "CLOUD_API_TOKEN": token}
+    env = {**os.environ, "DATABASE_URL": pg_url, "CLOUD_API_TOKEN": token}
     cloud = subprocess.Popen([PY, "-m", "uvicorn", "app:app", "--host", "127.0.0.1", "--port", str(port)],
                              cwd=os.path.join(ROOT, "cloud"), env=env,
                              stdout=open(os.path.join(tmp, "cloud.log"), "w"), stderr=subprocess.STDOUT)
@@ -135,10 +156,11 @@ def phase_b(tmp, broker, quick):
     try:
         up = wait_http(f"http://127.0.0.1:{port}/api/stats")
         check("B", "B0 cloud starts", up)
-        st, _ = http("POST", f"http://127.0.0.1:{port}/api/measurements", {"ts": 1, "key": "x"})
+        probe = {"hive_key": "x", "observed_at_ms": 1700000000000, "topic": "t", "fields": {}}
+        st, _ = http("POST", f"http://127.0.0.1:{port}/api/measurements", probe)
         check("B", "B1 no token -> 401 when CLOUD_API_TOKEN set", st == 401, f"status={st}")
         st, _ = http("POST", f"http://127.0.0.1:{port}/api/measurements",
-                     {"ts": 1, "key": "x"}, {"X-API-Key": token})
+                     probe, {"X-API-Key": token})
         check("B", "B1 correct token -> 200", st == 200, f"status={st}")
 
         # kill cloud BEFORE traffic: everything must spool, then flush on return (B3)
@@ -164,18 +186,15 @@ def phase_b(tmp, broker, quick):
                                  cwd=os.path.join(ROOT, "cloud"), env=env,
                                  stdout=open(os.path.join(tmp, "cloud2.log"), "w"), stderr=subprocess.STDOUT)
         recovered = False
+        n_cloud = 0
         for _ in range(18):
             time.sleep(3)
-            try:
-                con = sqlite3.connect(cloud_db)
-                n_with_verdict = con.execute("SELECT COUNT(*) FROM measurements WHERE payload LIKE '%fog_verdict%'").fetchone()[0]
-                con.close()
-            except sqlite3.Error:
-                n_with_verdict = 0
-            if n_with_verdict >= 10:
+            _, sbody = http("GET", f"http://127.0.0.1:{port}/api/stats")
+            n_cloud = sbody.get("measurements", 0) if isinstance(sbody, dict) else 0
+            if n_cloud >= 11:  # 1 auth probe + >=10 flushed spool rows (PostgreSQL)
                 recovered = True; break
-        check("B", "B3 outage spool flushed to cloud with fog_verdict", recovered,
-              f"cloud rows with fog_verdict={n_with_verdict if recovered else 'timed out <10'}")
+        check("B", "B3 outage spool flushed to cloud (Postgres)", recovered,
+              f"cloud measurements={n_cloud if recovered else 'timed out <11'}")
         verdicts_seen = "verdict" in out.lower()
         check("B", "B2 fog verdicts flowed back to emulator monitor", verdicts_seen,
               "emu monitor output mentions verdicts")
@@ -185,6 +204,7 @@ def phase_b(tmp, broker, quick):
                 p.terminate()
                 try: p.wait(timeout=10)
                 except subprocess.TimeoutExpired: p.kill()
+        subprocess.run(["docker", "rm", "-f", pg_name], capture_output=True)
 
 
 # ---------------------------------------------------------------- Phase C

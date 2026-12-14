@@ -197,8 +197,9 @@ def mqtt_rtt(broker, reps=100, timeout=30, tls=False, ca_file=None, user=None,
 def rest_latency(reps=100, url="http://127.0.0.1:8000/api/measurements"):
     import requests
 
-    payload = {"ts": int(time.time() * 1000), "key": "bench",
-               "t_i_1": 34.5, "w": 38.2}
+    payload = {"hive_key": "bench", "observed_at_ms": int(time.time() * 1000),
+               "topic": "m2i2a/equipe25/edge/sensors",
+               "fields": {"t_i_1": 34.5, "w": 38.2}, "fog_verdict": None}
     dts, ok = [], 0
     for _ in range(reps):
         t0 = time.perf_counter()

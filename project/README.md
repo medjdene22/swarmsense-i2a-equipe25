@@ -50,8 +50,10 @@ python3 synth_data.py --out ../04_Donnees/synthetic --hives 14 --days 30
 #    the *-dev defaults are throwaway local-simulation credentials)
 cd swarmsense/fog && docker compose up --build
 
-# 4) Cloud (set CLOUD_API_TOKEN on both Cloud and Fog to require the token)
-cd swarmsense/cloud && pip install -r requirements.txt && uvicorn app:app --port 8000
+# 4) Cloud (PostgreSQL + API + per-apiary UI; set tokens in cloud/.env first)
+cd swarmsense/cloud && cp .env.example .env && docker compose up --build
+#    local-dev alternative: docker compose up -d db, then uvicorn on the host
+#    (see cloud/README.md)
 
 # 5) E2E verification (unit Fog checks + live chain + broker ACL): 16/16 PASS 2026-12-10
 python3 ../03_Simulation/e2e_test.py --quick
