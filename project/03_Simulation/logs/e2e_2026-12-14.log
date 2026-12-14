@@ -1,0 +1,19 @@
+[PASS] A A1 bundle imputer loaded — applied in score_and_features
+[PASS] A A1 score with sparse payload (imputer path) — score=1.000
+[PASS] A A2 peer_dev_slope is peer-relative — slope_A=30.00 peer_dev_slope=45.00 (expect ~45)
+[PASS] A A3 millis ts -> hour_frac 0.5 — got 0.5
+[PASS] A A3 epoch ts -> real hour_frac — got 0.917
+[fog] cloud unreachable -> buffered in sqlite
+[PASS] A A4 spooled payload enriched with fog_verdict — cloud unreachable -> forwarded=0, verdict present
+[PASS] B B0 cloud starts
+[PASS] B B1 no token -> 401 when CLOUD_API_TOKEN set — status=401
+[PASS] B B1 correct token -> 200 — status=200
+[PASS] B B2 emulator ran clean — [emu] done: {"sent": 60, "alerts": 0, "verdicts": 60, "reconnects": 0, "errors": 0}
+[PASS] B B3 outage spool flushed to cloud (Postgres) — cloud measurements=17
+[PASS] B B2 fog verdicts flowed back to emulator monitor — emu monitor output mentions verdicts
+[PASS] C C1 anonymous rejected — connect rc=Not authorized
+[PASS] C C2 edge25 CAN publish edge/sensors — received=1
+[PASS] C C2 edge25 CANNOT publish fog/verdict (ACL) — received=0
+[PASS] C C3 fog25 CAN publish fog/verdict (edge receives) — received=1
+
+=== 16/16 checks PASS ===

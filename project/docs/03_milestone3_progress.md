@@ -376,6 +376,20 @@ No WP4 code changed in this closure (service/cloud/firmware are byte-identical
 to the Dec-10 E2E-verified state); WP4's only remaining *declared* limitation
 is publisher QoS 0, justified per topic in §2 of the architecture doc.
 
+**J3/M3 audit (2026-12-14).** Full re-verification ahead of the 20 Dec J3 gate:
+`verify_splits` 19/19 PASS, Annex F.6 PASS, `e2e_test.py` 16/16 PASS,
+`telegram_e2e_test.py` 9/9 PASS (logs `03_Simulation/logs/*2026-12-14.log`).
+Two gaps found and fixed: (1) the Fog model-pull loop was unwired — now the
+Fog polls `GET /api/model/latest` every `MODEL_POLL_INTERVAL_S` (default 300 s),
+validates the joblib bundle, dedupes by SHA-256 and hot-reloads (proven live:
+`model reloaded from cloud` in both host and container Fog); (2) on Linux,
+`host.docker.internal` did not resolve inside the Fog container (Cloud
+forwarding/pull silently failing) — fixed with
+`extra_hosts: host-gateway`, after which the full stack retest passed
+(status retained, verdicts → PostgreSQL, Influx points, Node-RED rows,
+Grafana). M3 submission PDF + checklist: `docs/milestone3_submission.pdf`,
+`docs/07_m3_submission_checklist.md`.
+
 **PostgreSQL Cloud redesign (2026-12-14).** The Cloud was rebuilt cleanly on
 PostgreSQL (SQLAlchemy models in `cloud/models.py`: `apiaries`, `hives`,
 `measurements` JSONB + extracted topic/score, `telegram_links`, `alert_logs`,

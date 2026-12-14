@@ -1,0 +1,30 @@
+
+LEAKAGE VERIFICATION — project/04_Donnees/prepared_real
+windows.csv: 505696 windows · 55 hives
+hives per split: train 33 · val 11 · test 11
+windows per split: train 315307 · val 70112 · test 120277
+LOHO folds: 55
+
+check                                                     expected              got  result
+-----------------------------------------------------------------------------------------
+(a) hives train ∩ val = ∅                                        0                0  PASS
+(a) hives train ∩ test = ∅                                       0                0  PASS
+(a) hives val ∩ test = ∅                                         0                0  PASS
+(b) window hives ⊆ exactly one split                0 orphan hives                0  PASS
+(b) splits.json hives present in data               0 unused hives                0  PASS
+(b) window.split == split(hive_key)                   0 mismatches                0  PASS
+(c) total windows                                           505696           505696  PASS
+(c) windows in train                                        315307           315307  PASS
+(c) windows in val                                           70112            70112  PASS
+(c) windows in test                                         120277           120277  PASS
+(c) windows with a split assigned                     0 unassigned                0  PASS
+(c) hive universe                                               55               55  PASS
+(c) label counts                                  {"0": 501621, "1": 2769, "2": 649, "3": 657} {"0": 501621, "1": 2769, "2": 649, "3": 657}  PASS
+(d) one fold per hive                                           55               55  PASS
+(d) fold train ∩ test = ∅ (all folds)               0 folds leaked                0  PASS
+(d) fold train ∪ {test} = all hives               0 incomplete folds                0  PASS
+(d) fold test hives cover universe exactly once          bijective               ok  PASS
+(b) test hives == splits.json test                           equal            equal  PASS
+-----------------------------------------------------------------------------------------
+OVERALL: PASS — splits are BY HIVE, no row-level leakage detected
+

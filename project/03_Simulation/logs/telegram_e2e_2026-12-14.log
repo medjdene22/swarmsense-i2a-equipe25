@@ -1,0 +1,11 @@
+[PASS] T0 cloud starts
+[PASS] T1 bot status configured + username — {'configured': True, 'bot_username': 'SwarmSense_Bot'}
+[PASS] T1 UI served
+[PASS] T2 create apiary — {'id': 1, 'name': 'Apiary Nord', 'link_code': '5F1878D8'}
+[PASS] T2 assign hive-001
+[PASS] T3 /link bound chat 424242
+[PASS] T4 alert dispatched to linked chat — [{'chat_id': 424242, 'text': "Linked to apiary 'Apiary Nord'. SwarmSense alerts for its hives will arrive here."}, {'chat_id': 424242, 'text': 'SwarmSense ALERT\nApiary: Apiary Nord\nHive: hive-001\nC
+[PASS] T5 normal telemetry sends nothing
+[PASS] T6 /unlink removed link
+
+=== 9/9 checks PASS ===

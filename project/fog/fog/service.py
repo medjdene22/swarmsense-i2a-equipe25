@@ -39,6 +39,7 @@ SQLITE_PATH = os.environ.get("SQLITE_PATH", "fog.db")
 MODEL_PATH = os.environ.get("MODEL_PATH", "model_fog.joblib")
 TEAM_PREFIX = os.environ.get("TEAM_PREFIX", "m2i2a/equipe25")
 OTA_SAMPLE_MS = os.environ.get("OTA_SAMPLE_MS", "")      # if set, publish retained OTA-sim config on connect
+MODEL_POLL_INTERVAL_S = float(os.environ.get("MODEL_POLL_INTERVAL_S", "300"))  # 0 = disable cloud pull
 
 FEATURES = ["w_step_kg", "w_slope_kgh", "grad_cm_mean", "grad_cm_var",
             "t_center_mean", "t_out_mean", "h_mean", "hour_frac"]
@@ -46,6 +47,17 @@ FEATURES = ["w_step_kg", "w_slope_kgh", "grad_cm_mean", "grad_cm_var",
 model = None
 imputer = None
 bundle_features = list(FEATURES) + ["peer_dev_w", "peer_dev_grad", "peer_dev_slope"]
+_model_sha = None
+
+
+def _file_sha(path):
+    import hashlib
+    try:
+        return hashlib.sha256(open(path, "rb").read()).hexdigest()
+    except OSError:
+        return None
+
+
 if os.path.exists(MODEL_PATH):
     _bundle = joblib.load(MODEL_PATH)
     if isinstance(_bundle, dict):
@@ -54,6 +66,7 @@ if os.path.exists(MODEL_PATH):
         imputer = _bundle.get("imputer")   # training used median imputation; runtime must match
     else:
         model = _bundle
+    _model_sha = _file_sha(MODEL_PATH)
 
 # rolling per-hive state for window features + peer-relative comparison
 recent = collections.defaultdict(collections.deque)   # hive -> [(ts, w, grad, slope)]
@@ -274,6 +287,52 @@ def _on_subscribe(client, userdata, mid, granted_qos, *args):
     print(f"[fog] subscribed, granted QoS={list(granted_qos)}", flush=True)
 
 
+def poll_model() -> bool:
+    """Pull the latest model artifact from the Cloud (spec F.5 step 4, WP6.4)
+    and hot-reload it if changed. The artifact is validated (joblib bundle with
+    a model + feature list) before swapping; any failure keeps the old model.
+    Trust note: only poll a trusted CLOUD_URL — a joblib file is pickle code."""
+    global model, imputer, bundle_features, _model_sha
+    import hashlib
+    import tempfile
+    try:
+        headers = {"X-API-Key": CLOUD_API_TOKEN} if CLOUD_API_TOKEN else {}
+        r = requests.get(f"{CLOUD_URL}/api/model/latest", headers=headers, timeout=10)
+        if r.status_code == 404:
+            return False
+        r.raise_for_status()
+        data = r.content
+    except requests.RequestException as e:
+        print(f"[fog] model pull failed (keeping current model): {e}", flush=True)
+        return False
+    sha = hashlib.sha256(data).hexdigest()
+    if sha == _model_sha:
+        return False
+    tmp = None
+    try:
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(MODEL_PATH)), suffix=".joblib.tmp")
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        bundle = joblib.load(tmp)
+        if not isinstance(bundle, dict) or bundle.get("model") is None or not bundle.get("features"):
+            print("[fog] model pull: downloaded artifact is not a fog bundle, ignored", flush=True)
+            return False
+        model = bundle["model"]
+        bundle_features = list(bundle["features"])
+        imputer = bundle.get("imputer")
+        _model_sha = sha
+        os.replace(tmp, MODEL_PATH)
+        tmp = None
+        print(f"[fog] model reloaded from cloud (sha256={sha[:12]}…, features={len(bundle_features)})", flush=True)
+        return True
+    except Exception as e:
+        print(f"[fog] model pull: reload failed (keeping current model): {e}", flush=True)
+        return False
+    finally:
+        if tmp and os.path.exists(tmp):
+            os.remove(tmp)
+
+
 def publish_status(client):
     """Retained Fog health on .../fog/status every 30 s: dashboards and humans
     can see model/cloud/spool state at a glance (E6 interface, WP4)."""
@@ -287,6 +346,7 @@ def publish_status(client):
     except requests.RequestException:
         pass
     status = {"ts": int(time.time() * 1000), "model": "fog" if model is not None else "fallback",
+              "model_sha": (_model_sha or "")[:12] or None,
               "cloud_ok": cloud_ok, "spool_pending": pending, "broker": f"{MQTT_HOST}:{MQTT_PORT}"}
     client.publish(f"{TEAM_PREFIX}/fog/status", json.dumps(status), retain=True)
 
@@ -317,8 +377,12 @@ def main():
 
     publish_status(client)
     last_flush = time.time()
+    last_poll = 0.0
     client.loop_start()
     while True:
+        if MODEL_POLL_INTERVAL_S > 0 and time.time() - last_poll >= MODEL_POLL_INTERVAL_S:
+            poll_model()
+            last_poll = time.time()
         if time.time() - last_flush > 30:
             flush_spool(client)
             publish_status(client)
