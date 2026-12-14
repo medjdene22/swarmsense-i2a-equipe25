@@ -66,9 +66,13 @@
       alert dispatch to linked chat → normal telemetry silent → `/unlink`) [M];
       real bot `@SwarmSense_Bot` verified via `getMe` + UI auto-load (token in
       git-ignored `cloud/telegram.env`, never committed). See `docs/06_...md`
-- [~] Tailscale Funnel Wokwi→own-Fog experiment — script + docs ready
-      (`tailscale_funnel_test.sh`, `docs/06_...md` §3); activation pending the
-      one-time `sudo tailscale set --operator=$USER` on the demo machine
+- [x] Tailscale Funnel Wokwi→own-Fog experiment — run 2026-12-14
+      (`tailscale_funnel_test.sh`, `docs/06_...md` §3): funnel TLS path verified
+      from host (chain + auth publish delivered), but Wokwi ESP32 TCP-connect
+      to the funnel edge fails (`rc=-2` raw+TLS, DNS resolves OK —
+      `logs/wokwi_funnel_dns.log`/`_raw.log`/`_tls.log`). Conclusion: not a
+      viable demo path today (EMQX Cloud remains the Wokwi path); funnel
+      reset + broker stopped after the test
 - [x] **E2E suite** — `e2e_test.py` (run: `python3 e2e_test.py --quick`):
       **16/16 PASS** 2026-12-10 (Fog unit fixes, live chain + outage spool
       recovery incl. `fog_verdict`, Cloud token 401/200, broker ACL)

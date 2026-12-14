@@ -57,7 +57,12 @@ else
   echo "== fetch funnel TLS chain (for ESP32 MQTT_CA) =="
   echo | openssl s_client -connect "$HOST:$FUNNEL_PORT" -servername "$HOST" -showcerts 2>/dev/null \
     | sed -n '/BEGIN CERTIFICATE/,/END CERTIFICATE/p' > /tmp/funnel_ca.pem
-  echo "chain saved to /tmp/funnel_ca.pem ($(grep -c 'BEGIN CERT' /tmp/funnel_ca.pem) certs)"
+  # funnel chain ends at ISRG Root X2 cross-signed by Root X1 (not presented):
+  # append the public root so verifiers (paho/BearSSL) can build the path
+  [ -f /etc/ssl/certs/ISRG_Root_X1.pem ] && cat /etc/ssl/certs/ISRG_Root_X1.pem >> /tmp/funnel_ca.pem
+  echo "chain saved to /tmp/funnel_ca.pem ($(grep -c 'BEGIN CERT' /tmp/funnel_ca.pem) certs incl. root)"
+  echo "NOTE: if the hostname does not resolve locally, this LAN's DNS may NXDOMAIN *.ts.net;"
+  echo "      use tailscale set --accept-dns=true for host-side probes (Wokwi DNS is unaffected)."
   echo "== TLS MQTT publish via funnel (edge25, CA-verified) =="
   HOST="$HOST" FUNNEL_PORT="$FUNNEL_PORT" $PY - <<'PYEOF'
 import os, json, time, ssl, paho.mqtt.client as mqtt

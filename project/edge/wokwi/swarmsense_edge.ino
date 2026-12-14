@@ -395,7 +395,7 @@ void setup() {
 
 #if MQTT_TLS
   net.setCACert(MQTT_CA);           // CA-pinned TLS (E5: no setInsecure!)
-  Serial.println("[mqtt] TLS enabled, CA pinned (DigiCert chain)");
+  Serial.println("[mqtt] TLS enabled, CA pinned");
 #endif
 
   configTime(0, 0, "pool.ntp.org");   // hour-of-day feature (best effort)

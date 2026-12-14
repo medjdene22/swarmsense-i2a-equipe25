@@ -48,18 +48,32 @@ Implemented in `cloud/app.py` (FastAPI, SQLite, stdlib-only Telegram client):
   `MQTT_CA` (fetch with `openssl s_client -showcerts`), Tailscale forwards
   plaintext to Mosquitto after termination.
 
-**Status (2026-12-14): prepared and partially verified, one manual step left.**
-Verified locally: compose Mosquitto (auth) reachable and serving `edge25`
-publishers; the experiment script `03_Simulation/tailscale_funnel_test.sh`
-performs the remaining steps (enable funnel → publish probe via funnel
-hostname → print the exact ESP32 `config.h` snippet + CA chain).
-**Blocker:** enabling Funnel requires the operator role, i.e. one interactive
-command by the machine owner:
+**Status (2026-12-14): experiment executed — works locally, Wokwi→edge path fails.**
+Done with the owner's one-time `sudo tailscale set --operator=$USER`, then
+`03_Simulation/tailscale_funnel_test.sh`:
 
-```bash
-sudo tailscale set --operator=$USER          # one-time
-bash ../03_Simulation/tailscale_funnel_test.sh
-```
+- ✅ Funnel TLS-terminated TCP enabled:
+  `tcp://imad-hp-elitebook-840-g5.tailda639a.ts.net:8883 → localhost:1883`
+  (authenticated compose Mosquitto).
+- ✅ Host probe via funnel hostname: TLS handshake with the presented chain
+  (Let's Encrypt YE2 → ISRG Root YE → Root X2, + appended public Root X1),
+  `edge25` publish delivered to a `fog25` subscriber; broker logged both
+  authenticated connections. (Local resolver needed
+  `tailscale set --accept-dns=true` — this LAN's DNS NXDOMAINs `*.ts.net`;
+  reverted afterwards.)
+- ❌ **Wokwi ESP32 → funnel edge fails**: DNS resolves correctly inside
+  Wokwi (`…ts.net → 176.58.90.46`, `logs/wokwi_funnel_dns.log`), but TCP
+  connect returns PubSubClient `rc=-2` in **both** raw-TCP and
+  TLS-terminated modes (`logs/wokwi_funnel_raw.log`, `wokwi_funnel_tls.log`);
+  direct connections to the edge IP from the host LAN also fail. The public
+  Funnel edge is not reachable from the Wokwi gateway in this setup.
+- The funnel was **reset and the broker stopped** after the experiment
+  (no public exposure left running).
+
+**Conclusion:** Funnel-to-own-Fog is not a viable Wokwi demo path today.
+The proven demo path remains EMQX Cloud TLS (F.4-B). Re-running the script
+remains one command (`bash ../03_Simulation/tailscale_funnel_test.sh`) if
+Tailscale/Wokwi edge routing changes.
 
 **Security (read before enabling):** Funnel makes the port reachable from the
 **public internet**. Only ever funnel the authenticated compose Mosquitto
