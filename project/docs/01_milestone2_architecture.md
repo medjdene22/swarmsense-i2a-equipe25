@@ -83,7 +83,11 @@ subscribes requesting QoS 1/2, but effective delivery QoS is the publisher's.)
   `*-dev` defaults are throwaway local-simulation passwords). ACL enforcement is verified
   by `03_Simulation/e2e_test.py` phase C (anonymous rejected; `edge25` can write `edge/#`
   but not `fog/#`; `fog25` can write `fog/#`) — 16/16 PASS on 2026-12-10.
-- **Which broker when (all three are used, each where the spec allows it):**
+- **Broker decision (final, for the report/defense):** the project's broker is
+  **our own Mosquitto** (Docker, auth+ACL). Tailscale Funnel `:443` is only the
+  *transport* that lets the Wokwi-simulated Edge reach it; EMQX Cloud is the
+  fallback demo path if Funnel is unavailable; the public broker is for quick
+  tests only. Matrix of where each was used/proven:
 
   | Broker | Spec option | Used for | Why there |
   |---|---|---|---|

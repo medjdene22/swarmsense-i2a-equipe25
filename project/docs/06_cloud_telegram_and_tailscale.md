@@ -83,5 +83,7 @@ Done with the owner's one-time `sudo tailscale set --operator=$USER`, then
 with `tailscale funnel reset`. Dev-default passwords must be changed if the
 funnel is left up.
 
-Until the operator step is run, the proven Wokwi demo path remains EMQX
-Cloud TLS (F.4-B, `docs/01_milestone2_architecture.md` §3).
+**Broker decision:** the project's canonical broker is our own Mosquitto;
+the Funnel is only the transport that makes it reachable from Wokwi.
+EMQX Cloud TLS remains the fallback demo path (F.4-B, §3 of
+`docs/01_milestone2_architecture.md`).
