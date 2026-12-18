@@ -24,7 +24,7 @@ PY="${PYTHON:-python3}"
 BROKER="${PUBLIC_HOST:-ssh.alpha.openscaler.net}"
 PORT=9521
 CA="$ROOT/deploy/secrets/ca.crt"
-PLAIN_PORT="${PLAIN_PORT:-1883}"
+PLAIN_PORT="${PLAIN_PORT:-1885}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --broker) BROKER="$2"; shift 2 ;;

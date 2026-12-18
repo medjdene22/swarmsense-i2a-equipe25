@@ -27,7 +27,7 @@ Decision rule
 Model selection
   A small grid, scored by leave-one-hive-out on the non-test hives that contain
   swarm windows. The metric is the average precision of P(swarm window). The
-  three test hives are never used for selection or calibration.
+  test hives are never used for selection or calibration.
 
 Usage:  python3 train_fog_model.py --prep ../04_Donnees/prepared_real --out ../fog/fog
         --skip-selection reuses the configuration recorded in fog_model_selection.json

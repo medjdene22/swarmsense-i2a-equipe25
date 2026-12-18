@@ -50,7 +50,7 @@ env_value() {                    # one variable of the stack's .env (never echoe
 
 dc() {                           # docker compose <args> of the stack
   if [ "$REMOTE" = 1 ]; then
-    server_ssh "cd '$REMOTE_DIR' && docker compose -p '$RPROJECT' $*"
+    server_ssh "cd '$REMOTE_DIR' && docker compose -p '$RPROJECT' $(printf '%q ' "$@")"
   else
     (cd "$ROOT" && docker compose -p "$PROJECT" "$@")
   fi
@@ -84,7 +84,9 @@ if [ "$REMOTE" = 1 ]; then
   SSH_TARGET="${SSH_TARGET:-}"
   REMOTE_DIR="${REMOTE_DIR:-/opt/swarmsense}"
   RPROJECT="${PROJECT_NAME:-swarmsense-m3}"
-  BROKER="$SSH_TARGET"; MQTT_PORT="$(env_value MQTT_PUBLIC_PORT_FORWARDED)"
+  [ -f "$ROOT/deploy/target.env" ] && . "$ROOT/deploy/target.env"
+  BROKER="${PUBLIC_HOST:-ssh.alpha.openscaler.net}"     # MQTT goes to the public host
+  MQTT_PORT="$(env_value MQTT_PUBLIC_PORT_FORWARDED)"
   TLS=1; CA="${CA:-$ROOT/deploy/secrets/ca.crt}"
   CLOUD_PORT="$(env_value CLOUD_HTTP_PORT)"
 else

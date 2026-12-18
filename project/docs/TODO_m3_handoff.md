@@ -27,8 +27,10 @@ Branch `m3-hardening` (two commits on top of `main`, nothing pushed).
 4. **Outage test against the server — not run.** The first attempt
    (`robustness_test.sh --remote`) failed before stopping anything: the SSH
    target was not loaded in the main shell and the remote `docker compose`
-   arguments were not quoted. Both are fixed in the script, but the fix is
-   untested. Run it, then fill the row in `docs/03` §5.
+   arguments were not quoted. Both are now fixed in the script, but the fix is
+   untested. Run it, then fill the row in `docs/03` §5. The TLS test now
+   checks the stack's own plain port (1885) by default; re-run
+   `server_tls_test.sh` so its log shows 1885 instead of 1883.
 5. **Refresh the local end-to-end log.** `logs/e2e_2026-12-18.log` (28/28) was
    produced before two later test-only changes (the local Fog now works on a
    temporary copy of the model; the trained model is republished at the end).
