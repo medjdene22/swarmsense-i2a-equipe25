@@ -26,7 +26,7 @@ of each weight/temperature feature from the median of the other hives seen in
 the last 30 minutes. It never derives features itself: the model is served what
 it was trained on (`ia/train_fog_model.py`).
 
-Decision rule, calibrated by `ia/alert_policy.py` (false-alarm budget of 60 per
+Decision rule, calibrated by `ia/alert_policy.py` (false-alarm budget of 30 per
 calendar hive-month, out of fold on non-test hives):
 
 * Edge: a local alert needs `EDGE_ALERT_VOTES` trees of 8 voting abnormal (in
@@ -81,8 +81,8 @@ reads everything, Node-RED reads. With `MQTT_TLS_ENABLED=1` the listener on
 
 * **Grafana** (`grafana/`): the InfluxDB datasource and the `swarmsense`
   dashboard are provisioned; anonymous visitors are viewers.
-* **Node-RED** (`nodered/`): `swarmsense_flow.json` subscribes once to
-  `edge/#`; `render.js` renders the flows, credentials and `settings.js` at
+* **Node-RED** (`nodered/`): `swarmsense_flow.json` subscribes to `edge/#` and
+  `fog/#`; `render.js` renders the flows, credentials and `settings.js` at
   start. Without `NODERED_ADMIN_PASSWORD` the editor is disabled and only the
   dashboard is served.
 

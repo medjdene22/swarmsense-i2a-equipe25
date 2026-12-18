@@ -12,91 +12,115 @@
 <path d="M0,0 L8,3.2 L0,6.4 z" fill="#d84315"/></marker>
 </defs>
 <rect width="1480" height="980" fill="#fafafa"/>
-<text x="740.0" y="38" font-size="22" font-weight="700" text-anchor="middle" fill="#12212e">SwarmSense – Edge–Fog–Cloud AIoT architecture</text>
-<text x="740.0" y="62" font-size="13" text-anchor="middle" fill="#607d8b">early swarm warning &amp; colony-state monitoring · data: Senger et al. (Zenodo 10407693) · simulated in Wokwi</text>
-<rect x="30" y="80" width="440" height="820" rx="12" fill="#e8f1fb" stroke="#1f5fa8" stroke-width="2"/>
-<text x="250.0" y="112" font-size="16" font-weight="700" text-anchor="middle" fill="#1f5fa8">EDGE  ·  sensor node (ESP32 / Wokwi)</text>
-<rect x="510" y="80" width="440" height="820" rx="12" fill="#eaf6ec" stroke="#2e7d32" stroke-width="2"/>
-<text x="730.0" y="112" font-size="16" font-weight="700" text-anchor="middle" fill="#2e7d32">FOG  ·  local gateway (Docker)</text>
-<rect x="990" y="80" width="460" height="820" rx="12" fill="#f6eefb" stroke="#6a1b9a" stroke-width="2"/>
-<text x="1220.0" y="112" font-size="16" font-weight="700" text-anchor="middle" fill="#6a1b9a">CLOUD  ·  central platform (VM / free tier)</text>
-<rect x="60" y="135" width="410" height="92" rx="5" fill="#ffffff" stroke="#90a4ae" stroke-width="1.4"/>
-<text x="265" y="158" font-size="12.5" font-weight="700" text-anchor="middle" fill="#37474f">Sensors (real kit mirrored in Wokwi)</text>
-<rect x="72" y="168" width="120" height="46" rx="5" fill="#e3f2fd" stroke="#90a4ae" stroke-width="1.4"/><text x="132.0" y="188.0" font-size="11.5" text-anchor="middle" fill="#37474f">5× DS18B20</text><text x="132.0" y="203.0" font-size="11.5" text-anchor="middle" fill="#37474f">t_i_1 … t_i_5</text>
-<rect x="202" y="168" width="120" height="46" rx="5" fill="#e3f2fd" stroke="#90a4ae" stroke-width="1.4"/><text x="262.0" y="188.0" font-size="11.5" text-anchor="middle" fill="#37474f">BME280 / DHT22</text><text x="262.0" y="203.0" font-size="11.5" text-anchor="middle" fill="#37474f">T · H · pressure</text>
-<rect x="332" y="168" width="126" height="46" rx="5" fill="#e3f2fd" stroke="#90a4ae" stroke-width="1.4"/><text x="395.0" y="188.0" font-size="11.5" text-anchor="middle" fill="#37474f">HX711 load cell</text><text x="395.0" y="203.0" font-size="11.5" text-anchor="middle" fill="#37474f">weight_kg</text>
-<rect x="60" y="245" width="410" height="205" rx="8" fill="#ffffff" stroke="#455a64" stroke-width="1.6"/><text x="265.0" y="352.5" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="265" y="270" font-size="12.5" font-weight="700" text-anchor="middle" fill="#37474f">Firmware · FreeRTOS (3 tasks + esp_timer)</text>
-<rect x="75" y="285" width="175" height="55" rx="5" fill="#fff3e0" stroke="#90a4ae" stroke-width="1.4"/><text x="162.5" y="309.5" font-size="11.5" text-anchor="middle" fill="#37474f">taskAcq  prio 2  · 1 s</text><text x="162.5" y="324.5" font-size="11.5" text-anchor="middle" fill="#37474f">DS18B20+BME280+HX711</text>
-<rect x="280" y="285" width="175" height="55" rx="5" fill="#fff3e0" stroke="#90a4ae" stroke-width="1.4"/><text x="367.5" y="309.5" font-size="11.5" text-anchor="middle" fill="#37474f">taskInfer  prio 3</text><text x="367.5" y="324.5" font-size="11.5" text-anchor="middle" fill="#37474f">window features + TinyML</text>
-<rect x="75" y="352" width="175" height="55" rx="5" fill="#fff3e0" stroke="#90a4ae" stroke-width="1.4"/><text x="162.5" y="376.5" font-size="11.5" text-anchor="middle" fill="#37474f">taskCom  prio 1</text><text x="162.5" y="391.5" font-size="11.5" text-anchor="middle" fill="#37474f">MQTT publish / subscribe</text>
-<rect x="280" y="352" width="175" height="55" rx="5" fill="#fff3e0" stroke="#90a4ae" stroke-width="1.4"/><text x="367.5" y="376.5" font-size="11.5" text-anchor="middle" fill="#37474f">esp_timer ISR</text><text x="367.5" y="391.5" font-size="11.5" text-anchor="middle" fill="#37474f">adaptive sampling tick</text>
-<text x="265" y="432" font-size="10.5" text-anchor="middle" fill="#8d6e63">queue: sample→infer  ·  event queue: infer→com  ·  sem: Wi-Fi/mqtt ready</text>
-<rect x="60" y="465" width="410" height="92" rx="8" fill="#f3e5f5" stroke="#8e24aa" stroke-width="1.6"/><text x="265.0" y="516.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="265" y="490" font-size="12.5" font-weight="700" text-anchor="middle" fill="#6a1b9a">TinyML random forest (micromlgen → model.h, tree-vote confidence)</text>
-<text x="265" y="512" font-size="11" text-anchor="middle" fill="#6a1b9a">clear case → local decision + explainable alert (retained MQTT)</text>
-<text x="265" y="532" font-size="11" text-anchor="middle" fill="#6a1b9a">ambiguous window → escalate to Fog (cascaded inference)</text>
-<rect x="60" y="572" width="410" height="74" rx="8" fill="#eceff1" stroke="#78909c" stroke-width="1.6"/><text x="265.0" y="614.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="265" y="597" font-size="12" font-weight="700" text-anchor="middle" fill="#37474f">test_data.h replay harness (Senger windows)</text>
-<text x="265" y="619" font-size="10.5" text-anchor="middle" fill="#546e7a">on-device accuracy [M], RAM / Flash [M], µs-level inference [I]</text>
-<rect x="60" y="662" width="410" height="62" rx="8" fill="#fff8e1" stroke="#f9a825" stroke-width="1.6"/><text x="265.0" y="698.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="265" y="686" font-size="12" font-weight="700" text-anchor="middle" fill="#f57f17">RAM buffer + store-and-forward on Wi-Fi outage</text>
-<text x="265" y="706" font-size="10.5" text-anchor="middle" fill="#f57f17">retained alerts · periodic telemetry supersedes losses (QoS 0 shipped, see report)</text>
-<rect x="540" y="135" width="380" height="92" rx="8" fill="#ffffff" stroke="#43a047" stroke-width="1.6"/><text x="730.0" y="186.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="730" y="160" font-size="12.5" font-weight="700" text-anchor="middle" fill="#2e7d32">Mosquitto broker (Docker)</text>
-<text x="730" y="182" font-size="10.5" text-anchor="middle" fill="#2e7d32">topics m2i2a/equipe25/edge|fog|cloud/#  ·  ACL + TLS</text>
-<text x="730" y="202" font-size="10.5" text-anchor="middle" fill="#2e7d32">topic classes + retention (justified in report §3)</text>
-<rect x="540" y="245" width="380" height="120" rx="8" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.6"/><text x="730.0" y="310.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="730" y="272" font-size="12.5" font-weight="700" text-anchor="middle" fill="#1b5e20">Fog inference service (Python)</text>
-<text x="730" y="295" font-size="10.8" text-anchor="middle" fill="#1b5e20">HistGradientBoosting · multi-hive fusion · peer-relative</text>
-<text x="730" y="314" font-size="10.8" text-anchor="middle" fill="#1b5e20">anomaly score vs apiary neighbours (weather confounds cancel)</text>
-<text x="730" y="337" font-size="10.8" text-anchor="middle" fill="#1b5e20">late warning horizon 2–5 days · buffers during broker outage</text>
-<rect x="540" y="383" width="380" height="84" rx="8" fill="#ffffff" stroke="#43a047" stroke-width="1.6"/><text x="730.0" y="430.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="730" y="408" font-size="12.5" font-weight="700" text-anchor="middle" fill="#2e7d32">Node-RED + SQLite</text>
-<text x="730" y="430" font-size="10.8" text-anchor="middle" fill="#2e7d32">flows, local dashboard, raw minute data store,</text>
-<text x="730" y="449" font-size="10.8" text-anchor="middle" fill="#2e7d32">nuisance masking (feeding · treatment · harvest)</text>
-<rect x="540" y="485" width="380" height="84" rx="8" fill="#fff8e1" stroke="#f9a825" stroke-width="1.6"/><text x="730.0" y="532.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="730" y="510" font-size="12.5" font-weight="700" text-anchor="middle" fill="#f57f17">Alert engine · explainable messages</text>
-<text x="730" y="532" font-size="10.8" text-anchor="middle" fill="#f57f17">"−1.2 kg in 8 min at 12:40, centre temp fell"</text>
-<text x="730" y="551" font-size="10.8" text-anchor="middle" fill="#f57f17">retained MQTT → alert message (dashboard/debug; Telegram unwired)</text>
-<rect x="1020" y="135" width="400" height="100" rx="8" fill="#f3e5f5" stroke="#8e24aa" stroke-width="1.6"/><text x="1220.0" y="190.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="1220" y="160" font-size="12.5" font-weight="700" text-anchor="middle" fill="#6a1b9a">FastAPI REST + storage</text>
-<text x="1220" y="182" font-size="10.8" text-anchor="middle" fill="#6a1b9a">POST /api/measurements · GET /api/model/latest</text>
-<text x="1220" y="201" font-size="10.8" text-anchor="middle" fill="#6a1b9a">PostgreSQL · InfluxDB/Grafana · global dashboard</text>
-<rect x="1020" y="253" width="400" height="100" rx="8" fill="#ffffff" stroke="#8e24aa" stroke-width="1.6"/><text x="1220.0" y="308.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="1220" y="278" font-size="12.5" font-weight="700" text-anchor="middle" fill="#6a1b9a">Training &amp; model registry</text>
-<text x="1220" y="300" font-size="10.8" text-anchor="middle" fill="#6a1b9a">retraining (Colab / Python) · versioning,</text>
-<text x="1220" y="319" font-size="10.8" text-anchor="middle" fill="#6a1b9a">quantization + pruning before Edge export</text>
-<rect x="1020" y="371" width="400" height="100" rx="8" fill="#ffffff" stroke="#8e24aa" stroke-width="1.6"/><text x="1220.0" y="426.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="1220" y="396" font-size="12.5" font-weight="700" text-anchor="middle" fill="#6a1b9a">Drift detection &amp; monitoring</text>
-<text x="1220" y="418" font-size="10.8" text-anchor="middle" fill="#6a1b9a">seasonal drift, load-cell drift (night-weight</text>
-<text x="1220" y="437" font-size="10.8" text-anchor="middle" fill="#6a1b9a">recalibration) → retraining criterion (§4.3)</text>
-<rect x="1020" y="489" width="400" height="80" rx="8" fill="#ede7f6" stroke="#673ab7" stroke-width="1.6"/><text x="1220.0" y="534.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="1220" y="514" font-size="12.5" font-weight="700" text-anchor="middle" fill="#4527a0">Seasonal / early-warning view (10+ days)</text>
-<text x="1220" y="536" font-size="10.8" text-anchor="middle" fill="#4527a0">colony-state model: normal · honey flow · collapse risk</text>
-<path d="M 470 300 L 540 275" stroke="#1f5fa8" stroke-width="2.2" fill="none" marker-end="url(#arr_1f5fa8)"/><text x="505.0" y="275.5" font-size="11.5" text-anchor="middle" fill="#1f5fa8" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">MQTT (retained alerts)</text>
-<path d="M 470 330 L 540 300" stroke="#1f5fa8" stroke-width="2.2" fill="none" marker-end="url(#arr_1f5fa8)"/><text x="497.0" y="341.0" font-size="11.5" text-anchor="middle" fill="#1f5fa8" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">escalate</text>
-<path d="M 470 500 L 540 520" stroke="#d84315" stroke-width="2.2" fill="none" marker-end="url(#arr_d84315)"/><text x="481.0" y="534.0" font-size="11.5" text-anchor="middle" fill="#d84315" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">alert (retained)</text>
-<path d="M 920 300 L 1020 200" stroke="#2e7d32" stroke-width="2.2" fill="none" marker-end="url(#arr_2e7d32)"/><text x="982.0" y="238.0" font-size="11.5" text-anchor="middle" fill="#2e7d32" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">HTTPS REST</text>
-<path d="M 920 420 L 1020 420" stroke="#2e7d32" stroke-width="2.2" fill="none" marker-end="url(#arr_2e7d32)"/><text x="970.0" y="440.0" font-size="11.5" text-anchor="middle" fill="#2e7d32" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">aggregates</text>
-<path d="M 1020 300 L 920 340" stroke="#6a1b9a" stroke-width="2.2" fill="none" stroke-dasharray="9 6" marker-end="url(#arr_6a1b9a)"/><text x="942.0" y="308.0" font-size="11.5" text-anchor="middle" fill="#6a1b9a" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">model pull (REST)</text>
-<path d="M 540 620 L 470 640" stroke="#6a1b9a" stroke-width="2.2" fill="none" stroke-dasharray="9 6" marker-end="url(#arr_6a1b9a)"/><text x="535.0" y="654.0" font-size="11.5" text-anchor="end" fill="#6a1b9a" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">OTA-sim params</text>
-<rect x="60" y="745" width="860" height="82" rx="8" fill="#ffffff" stroke="#90a4ae" stroke-width="1.6"/><text x="490.0" y="791.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="490" y="772" font-size="12" font-weight="700" text-anchor="middle" fill="#37474f">Data path</text>
-<text x="490" y="794" font-size="11" text-anchor="middle" fill="#455a64">sensors → 1 s sampling (adaptive) → 60-min window features → Edge forest → verdict / escalate</text>
-<text x="490" y="813" font-size="11" text-anchor="middle" fill="#455a64">→ Fog fusion (per-hive + apiary) → Cloud storage, retraining, drift → model back down (dashed)</text>
-<rect x="990" y="600" width="430" height="110" rx="8" fill="#ffffff" stroke="#90a4ae" stroke-width="1.6"/><text x="1205.0" y="660.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="1010" y="625" font-size="12" font-weight="700" fill="#37474f">Legend</text>
-<path d="M 1010 645 L 1080 645" stroke="#37474f" stroke-width="2.2"/>
-<text x="1090" y="649" font-size="10.5" fill="#455a64">data / telemetry flow</text>
-<path d="M 1010 668 L 1080 668" stroke="#6a1b9a" stroke-width="2.2" stroke-dasharray="9 6"/>
-<text x="1090" y="672" font-size="10.5" fill="#455a64">model update (fog pull / OTA-sim)</text>
-<path d="M 1010 691 L 1080 691" stroke="#d84315" stroke-width="2.2"/>
-<text x="1090" y="695" font-size="10.5" fill="#455a64">alert path (retained, explainable)</text>
-<rect x="990" y="725" width="430" height="102" rx="8" fill="#fff8e1" stroke="#f9a825" stroke-width="1.6"/><text x="1205.0" y="781.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
-<text x="1010" y="750" font-size="12" font-weight="700" fill="#f57f17">Why this placement</text>
-<text x="1010" y="772" font-size="10.5" fill="#6d4c41">Edge: instant local decision, min bandwidth/energy (clear cases).</text>
-<text x="1010" y="791" font-size="10.5" fill="#6d4c41">Fog: multi-hive context, works offline, 2–5 d warning horizon.</text>
-<text x="1010" y="810" font-size="10.5" fill="#6d4c41">Cloud: heavy training, versioning, drift — not time-critical.</text>
-<text x="740.0" y="935" font-size="10.5" text-anchor="middle" fill="#90a4ae">SwarmSense · M2 I2A – Embedded Systems &amp; IoT · generated by make_diagram.py (do not edit the SVG by hand)</text>
+<text x="740.0" y="38" font-size="22" text-anchor="middle" fill="#12212e" font-weight="700">SwarmSense – Edge–Fog–Cloud AIoT architecture</text>
+<text x="740.0" y="62" font-size="13" text-anchor="middle" fill="#607d8b" font-weight="400">swarm warning in beehives  ·  node simulated in Wokwi (ESP32)  ·  Fog and Cloud in one Docker Compose stack  ·  data: Senger et al. (Zenodo 10407693)</text>
+<rect x="30" y="80" width="440" height="575" rx="12" fill="#e8f1fb" stroke="#1f5fa8" stroke-width="2"/>
+<text x="250.0" y="112" font-size="16" text-anchor="middle" fill="#1f5fa8" font-weight="700">EDGE  ·  sensor node (ESP32 / Wokwi)</text>
+<rect x="510" y="80" width="440" height="575" rx="12" fill="#eaf6ec" stroke="#2e7d32" stroke-width="2"/>
+<text x="730.0" y="112" font-size="16" text-anchor="middle" fill="#2e7d32" font-weight="700">FOG  ·  broker, inference service, dashboards (Docker)</text>
+<rect x="990" y="80" width="460" height="575" rx="12" fill="#f6eefb" stroke="#6a1b9a" stroke-width="2"/>
+<text x="1220.0" y="112" font-size="16" text-anchor="middle" fill="#6a1b9a" font-weight="700">CLOUD  ·  FastAPI + PostgreSQL (Docker)</text>
+<rect x="60" y="130" width="410" height="86" rx="8" fill="#ffffff" stroke="#455a64" stroke-width="1.6"/><text x="265.0" y="178.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="265" y="150" font-size="12.5" text-anchor="middle" fill="#212121" font-weight="700">Sensors (Wokwi parts of diagram.json)</text>
+<rect x="62" y="160" width="97" height="46" rx="5" fill="#e3f2fd" stroke="#90a4ae" stroke-width="1.4"/><text x="110.5" y="180.0" font-size="11.5" text-anchor="middle" fill="#37474f">5× DS18B20</text><text x="110.5" y="195.0" font-size="11.5" text-anchor="middle" fill="#37474f">(brood nest)</text>
+<rect x="165" y="160" width="97" height="46" rx="5" fill="#e3f2fd" stroke="#90a4ae" stroke-width="1.4"/><text x="213.5" y="180.0" font-size="11.5" text-anchor="middle" fill="#37474f">1× DS18B20</text><text x="213.5" y="195.0" font-size="11.5" text-anchor="middle" fill="#37474f">(outside)</text>
+<rect x="268" y="160" width="97" height="46" rx="5" fill="#e3f2fd" stroke="#90a4ae" stroke-width="1.4"/><text x="316.5" y="180.0" font-size="11.5" text-anchor="middle" fill="#37474f">DHT22</text><text x="316.5" y="195.0" font-size="11.5" text-anchor="middle" fill="#37474f">humidity</text>
+<rect x="371" y="160" width="97" height="46" rx="5" fill="#e3f2fd" stroke="#90a4ae" stroke-width="1.4"/><text x="419.5" y="180.0" font-size="11.5" text-anchor="middle" fill="#37474f">HX711</text><text x="419.5" y="195.0" font-size="11.5" text-anchor="middle" fill="#37474f">weight (kg)</text>
+<rect x="60" y="228" width="410" height="196" rx="8" fill="#ffffff" stroke="#455a64" stroke-width="1.6"/><text x="265.0" y="331.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="265" y="249" font-size="12.5" text-anchor="middle" fill="#212121" font-weight="700">Firmware · FreeRTOS: 3 tasks + adaptive sampling timer</text>
+<rect x="75" y="262" width="180" height="56" rx="5" fill="#fff3e0" stroke="#90a4ae" stroke-width="1.4"/><text x="165.0" y="279.5" font-size="11.5" text-anchor="middle" fill="#37474f">taskAcq  prio 2</text><text x="165.0" y="294.5" font-size="11.5" text-anchor="middle" fill="#37474f">reads the sensors every</text><text x="165.0" y="309.5" font-size="11.5" text-anchor="middle" fill="#37474f">sample_ms</text>
+<rect x="275" y="262" width="180" height="56" rx="5" fill="#fff3e0" stroke="#90a4ae" stroke-width="1.4"/><text x="365.0" y="279.5" font-size="11.5" text-anchor="middle" fill="#37474f">taskInfer  prio 3</text><text x="365.0" y="294.5" font-size="11.5" text-anchor="middle" fill="#37474f">60 samples → 8 features</text><text x="365.0" y="309.5" font-size="11.5" text-anchor="middle" fill="#37474f">→ forest (model.h)</text>
+<rect x="75" y="328" width="180" height="56" rx="5" fill="#fff3e0" stroke="#90a4ae" stroke-width="1.4"/><text x="165.0" y="345.5" font-size="11.5" text-anchor="middle" fill="#37474f">taskCom  prio 1</text><text x="165.0" y="360.5" font-size="11.5" text-anchor="middle" fill="#37474f">MQTT publish / subscribe</text><text x="165.0" y="375.5" font-size="11.5" text-anchor="middle" fill="#37474f">reconnect, offline queue</text>
+<rect x="275" y="328" width="180" height="56" rx="5" fill="#fff3e0" stroke="#90a4ae" stroke-width="1.4"/><text x="365.0" y="345.5" font-size="11.5" text-anchor="middle" fill="#37474f">esp_timer, every 5 s</text><text x="365.0" y="360.5" font-size="11.5" text-anchor="middle" fill="#37474f">sampling period: 1 s calm,</text><text x="365.0" y="375.5" font-size="11.5" text-anchor="middle" fill="#37474f">100 ms while alerted</text>
+<text x="265" y="408" font-size="10.5" text-anchor="middle" fill="#8d6e63" font-weight="400">modes: replay (test_data.h → on-device accuracy [M])  ·  live (Wi-Fi + MQTT)</text>
+<rect x="60" y="436" width="410" height="112" rx="8" fill="#f3e5f5" stroke="#8e24aa" stroke-width="1.6"/><text x="265.0" y="497.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="265" y="458" font-size="12.5" text-anchor="middle" fill="#6a1b9a" font-weight="700">Edge forest · RandomForest 8 × depth 6 (model.h)</text>
+<text x="265" y="479" font-size="11" text-anchor="middle" fill="#6a1b9a" font-weight="400">abnormal = number of trees that did not vote “normal”</text>
+<text x="265" y="498" font-size="11" text-anchor="middle" fill="#6a1b9a" font-weight="400">alert ≥ 8 of 8  → edge/alerts (retained)</text>
+<text x="265" y="517" font-size="11" text-anchor="middle" fill="#6a1b9a" font-weight="400">escalate ≥ 4 of 8: window marked for the Fog model</text>
+<text x="265" y="536" font-size="11" text-anchor="middle" fill="#6a1b9a" font-weight="400">verdict {ts, key, cls, abnormal, n_trees, escalate, f[8]}</text>
+<rect x="60" y="560" width="410" height="74" rx="8" fill="#fff8e1" stroke="#f9a825" stroke-width="1.6"/><text x="265.0" y="602.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="265" y="582" font-size="12" text-anchor="middle" fill="#f57f17" font-weight="700">Bounded offline queue</text>
+<text x="265" y="602" font-size="10.5" text-anchor="middle" fill="#f57f17" font-weight="400">up to 8 verdicts / alerts while the broker is away; more are dropped</text>
+<text x="265" y="618" font-size="10.5" text-anchor="middle" fill="#f57f17" font-weight="400">replayed on reconnect  ·  the heartbeat is never queued</text>
+<rect x="540" y="130" width="380" height="170" rx="8" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.6"/><text x="730.0" y="220.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="730" y="152" font-size="12.5" text-anchor="middle" fill="#1b5e20" font-weight="700">Fog inference service (fog/fog/service.py)</text>
+<text x="730" y="174" font-size="10.8" text-anchor="middle" fill="#1b5e20" font-weight="400">HistGradientBoosting on the 8 Edge features as sent</text>
+<text x="730" y="192" font-size="10.8" text-anchor="middle" fill="#1b5e20" font-weight="400">+ 3 deviations from the other hives (last 30 min)</text>
+<text x="730" y="216" font-size="10.8" text-anchor="middle" fill="#1b5e20" font-weight="400">alert when P(swarm window) ≥ 0.8263</text>
+<text x="730" y="240" font-size="10.8" text-anchor="middle" fill="#1b5e20" font-weight="400">SQLite spool (bounded): kept until the Cloud accepts</text>
+<text x="730" y="264" font-size="10.8" text-anchor="middle" fill="#1b5e20" font-weight="400">pulls the newest model from the Cloud registry</text>
+<text x="730" y="286" font-size="10.8" text-anchor="middle" fill="#1b5e20" font-weight="400">publishes fog/verdict  ·  fog/status (retained)</text>
+<rect x="540" y="312" width="380" height="70" rx="8" fill="#ffffff" stroke="#43a047" stroke-width="1.6"/><text x="730.0" y="352.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="730" y="334" font-size="12.5" text-anchor="middle" fill="#2e7d32" font-weight="700">Node-RED dashboard (/ui)</text>
+<text x="730" y="355" font-size="10.8" text-anchor="middle" fill="#2e7d32" font-weight="400">subscribes edge/# and fog/status</text>
+<text x="730" y="373" font-size="10.8" text-anchor="middle" fill="#2e7d32" font-weight="400">weight  ·  brood-nest temperature  ·  events  ·  Fog status</text>
+<rect x="540" y="394" width="380" height="70" rx="8" fill="#ffffff" stroke="#43a047" stroke-width="1.6"/><text x="730.0" y="434.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="730" y="416" font-size="12.5" text-anchor="middle" fill="#2e7d32" font-weight="700">InfluxDB + Grafana</text>
+<text x="730" y="437" font-size="10.8" text-anchor="middle" fill="#2e7d32" font-weight="400">time series from the Fog: measurements, features,</text>
+<text x="730" y="455" font-size="10.8" text-anchor="middle" fill="#2e7d32" font-weight="400">verdicts, alerts  ·  dashboard provisioned, view-only</text>
+<rect x="540" y="476" width="380" height="104" rx="8" fill="#ffffff" stroke="#43a047" stroke-width="1.6"/><text x="730.0" y="533.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="730" y="498" font-size="12.5" text-anchor="middle" fill="#2e7d32" font-weight="700">Mosquitto broker</text>
+<text x="730" y="519" font-size="10.8" text-anchor="middle" fill="#2e7d32" font-weight="400">accounts edge25 · fog25 · nodered25  ·  topic ACL</text>
+<text x="730" y="538" font-size="10.8" text-anchor="middle" fill="#2e7d32" font-weight="400">TLS listener 8883 (private CA)  ·  plain 1883 local only</text>
+<text x="730" y="557" font-size="10.8" text-anchor="middle" fill="#2e7d32" font-weight="400">topics m2i2a/equipe25/edge/# and fog/#</text>
+<rect x="1020" y="130" width="400" height="106" rx="8" fill="#f3e5f5" stroke="#8e24aa" stroke-width="1.6"/><text x="1220.0" y="188.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="1220" y="150" font-size="12.5" text-anchor="middle" fill="#6a1b9a" font-weight="700">FastAPI Cloud (cloud/app.py)</text>
+<text x="1220" y="169" font-size="10.8" text-anchor="middle" fill="#6a1b9a" font-weight="400">ingest needs X-API-Key when CLOUD_API_TOKEN is set</text>
+<text x="1220" y="187" font-size="10.8" text-anchor="middle" fill="#6a1b9a" font-weight="400">POST /api/measurements  ·  POST /api/fog/status</text>
+<text x="1220" y="205" font-size="10.8" text-anchor="middle" fill="#6a1b9a" font-weight="400">public reads: overview · hives · series · alerts · drift</text>
+<text x="1220" y="223" font-size="10.8" text-anchor="middle" fill="#6a1b9a" font-weight="400">plain HTTP on the private Compose network</text>
+<rect x="1020" y="246" width="400" height="80" rx="8" fill="#ffffff" stroke="#8e24aa" stroke-width="1.6"/><text x="1220.0" y="291.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="1220" y="266" font-size="12.5" text-anchor="middle" fill="#6a1b9a" font-weight="700">PostgreSQL + web dashboard</text>
+<text x="1220" y="286" font-size="10.8" text-anchor="middle" fill="#6a1b9a" font-weight="400">apiaries · hives · measurements · alert_logs</text>
+<text x="1220" y="303" font-size="10.8" text-anchor="middle" fill="#6a1b9a" font-weight="400">telegram_links · model_versions</text>
+<text x="1220" y="320" font-size="10.8" text-anchor="middle" fill="#6a1b9a" font-weight="400">dashboard at / and /ui (static/index.html, no build)</text>
+<rect x="1020" y="336" width="400" height="76" rx="8" fill="#ffffff" stroke="#8e24aa" stroke-width="1.6"/><text x="1220.0" y="379.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="1220" y="356" font-size="12.5" text-anchor="middle" fill="#6a1b9a" font-weight="700">Model registry (MODEL_DIR)</text>
+<text x="1220" y="375" font-size="10.8" text-anchor="middle" fill="#6a1b9a" font-weight="400">POST /api/model: multipart file, version, metrics</text>
+<text x="1220" y="391" font-size="10.8" text-anchor="middle" fill="#6a1b9a" font-weight="400">bundled model published as v1 at first start</text>
+<text x="1220" y="406" font-size="10.8" text-anchor="middle" fill="#6a1b9a" font-weight="400">newest version served by GET /api/model/latest</text>
+<rect x="1020" y="422" width="400" height="68" rx="8" fill="#ffffff" stroke="#8e24aa" stroke-width="1.6"/><text x="1220.0" y="461.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="1220" y="442" font-size="12.5" text-anchor="middle" fill="#6a1b9a" font-weight="700">Drift monitor (cloud/drift.py)</text>
+<text x="1220" y="462" font-size="10.8" text-anchor="middle" fill="#6a1b9a" font-weight="400">window features vs the training reference:</text>
+<text x="1220" y="479" font-size="10.8" text-anchor="middle" fill="#6a1b9a" font-weight="400">flagged hive = retraining criterion  ·  GET /api/drift</text>
+<rect x="1020" y="500" width="400" height="68" rx="8" fill="#ffffff" stroke="#8e24aa" stroke-width="1.6"/><text x="1220.0" y="539.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="1220" y="520" font-size="12.5" text-anchor="middle" fill="#6a1b9a" font-weight="700">Telegram bot (cloud/telegram_bot.py)</text>
+<text x="1220" y="540" font-size="10.8" text-anchor="middle" fill="#6a1b9a" font-weight="400">/link &lt;CODE&gt;  ·  /status  ·  /unlink</text>
+<text x="1220" y="557" font-size="10.8" text-anchor="middle" fill="#6a1b9a" font-weight="400">alerts to the chats linked to the hive&#x27;s apiary</text>
+<rect x="1020" y="606" width="400" height="40" rx="8" fill="#fff8e1" stroke="#f9a825" stroke-width="1.6"/><text x="1220.0" y="631.0" font-size="12.5" font-weight="700" text-anchor="middle" fill="#212121">Beekeeper  ·  Telegram chat</text>
+<path d="M 470 452 L 540 496" stroke="#1f5fa8" stroke-width="2.2" fill="none" marker-end="url(#arr_1f5fa8)"/><text x="505.0" y="468.0" font-size="11.5" text-anchor="middle" fill="#1f5fa8" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">edge/verdict</text>
+<path d="M 470 492 L 540 528" stroke="#1f5fa8" stroke-width="2.2" fill="none" marker-end="url(#arr_1f5fa8)"/><text x="505.0" y="504.0" font-size="11.5" text-anchor="middle" fill="#1f5fa8" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">edge/sensors</text>
+<path d="M 470 532 L 540 560" stroke="#d84315" stroke-width="2.2" fill="none" marker-end="url(#arr_d84315)"/><text x="505.0" y="540.0" font-size="11.5" text-anchor="middle" fill="#d84315" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">edge/alerts</text>
+<path d="M 540 572 L 470 597" stroke="#6a1b9a" stroke-width="2.2" fill="none" stroke-dasharray="9 6" marker-end="url(#arr_6a1b9a)"/><text x="505.0" y="598.5" font-size="11.5" text-anchor="middle" fill="#6a1b9a" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">edge/commande/model</text>
+<path d="M 920 176 L 1020 168" stroke="#2e7d32" stroke-width="2.2" fill="none" marker-end="url(#arr_2e7d32)"/><text x="970.0" y="164.0" font-size="11.5" text-anchor="middle" fill="#2e7d32" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">POST /api/measurements</text>
+<path d="M 920 222 L 1020 208" stroke="#2e7d32" stroke-width="2.2" fill="none" marker-end="url(#arr_2e7d32)"/><text x="970.0" y="207.0" font-size="11.5" text-anchor="middle" fill="#2e7d32" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">POST /api/fog/status</text>
+<path d="M 1020 380 L 920 264" stroke="#6a1b9a" stroke-width="2.2" fill="none" stroke-dasharray="9 6" marker-end="url(#arr_6a1b9a)"/><text x="970.0" y="250.0" font-size="11.5" text-anchor="middle" fill="#6a1b9a" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">GET /api/model/latest</text>
+<path d="M 1220 568 L 1220 606" stroke="#d84315" stroke-width="2.2" fill="none" marker-end="url(#arr_d84315)"/><text x="1232.0" y="592.0" font-size="11.5" text-anchor="start" fill="#d84315" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" font-weight="600">≤ 1 alert per hive per 120 s</text>
+<rect x="60" y="672" width="860" height="118" rx="8" fill="#ffffff" stroke="#90a4ae" stroke-width="1.6"/><text x="490.0" y="736.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="490" y="694" font-size="12" text-anchor="middle" fill="#212121" font-weight="700">Data path</text>
+<text x="490" y="716" font-size="11" text-anchor="middle" fill="#455a64" font-weight="400">sensors → sample every 1 s (100 ms while the Edge is alerted) → 60-sample window → 8 features → Edge forest</text>
+<text x="490" y="736" font-size="11" text-anchor="middle" fill="#455a64" font-weight="400">→ edge/verdict on every window (+ edge/alerts, retained, when all 8 trees vote abnormal) → Mosquitto (TLS)</text>
+<text x="490" y="756" font-size="11" text-anchor="middle" fill="#455a64" font-weight="400">→ Fog model on the same 8 features + peer deviations → fog/verdict; alert when P(swarm window) ≥ 0.8263</text>
+<text x="490" y="776" font-size="11" text-anchor="middle" fill="#455a64" font-weight="400">→ REST → Cloud: PostgreSQL, dashboard, drift monitor, Telegram alerts  ·  new models travel back (dashed)</text>
+<rect x="60" y="802" width="860" height="78" rx="8" fill="#ffffff" stroke="#90a4ae" stroke-width="1.6"/><text x="490.0" y="846.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="490" y="824" font-size="12" text-anchor="middle" fill="#212121" font-weight="700">MQTT topics (prefix m2i2a/equipe25)</text>
+<text x="490" y="846" font-size="11" text-anchor="middle" fill="#455a64" font-weight="400">Edge → Fog: edge/sensors (heartbeat)  ·  edge/verdict (8 features + Edge decision)  ·  edge/alerts (retained)</text>
+<text x="490" y="866" font-size="11" text-anchor="middle" fill="#455a64" font-weight="400">Fog → Edge: edge/commande/model (retained parameters)   ·   Fog → dashboards: fog/verdict  ·  fog/status (retained)</text>
+<rect x="990" y="672" width="430" height="104" rx="8" fill="#ffffff" stroke="#90a4ae" stroke-width="1.6"/><text x="1205.0" y="729.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="1010" y="694" font-size="12" text-anchor="start" fill="#212121" font-weight="700">Legend</text>
+<path d="M 1010 712 L 1080 712" stroke="#1f5fa8" stroke-width="2.2"/>
+<text x="1090" y="716" font-size="10.5" text-anchor="start" fill="#455a64" font-weight="400">Edge → Fog: MQTT messages (TLS 8883)</text>
+<path d="M 1010 732 L 1080 732" stroke="#2e7d32" stroke-width="2.2"/>
+<text x="1090" y="736" font-size="10.5" text-anchor="start" fill="#455a64" font-weight="400">Fog → Cloud: HTTP REST</text>
+<path d="M 1010 752 L 1080 752" stroke="#d84315" stroke-width="2.2"/>
+<text x="1090" y="756" font-size="10.5" text-anchor="start" fill="#455a64" font-weight="400">alerts (retained edge/alerts · Telegram)</text>
+<path d="M 1010 768 L 1080 768" stroke="#6a1b9a" stroke-width="2.2" stroke-dasharray="9 6"/>
+<text x="1090" y="772" font-size="10.5" text-anchor="start" fill="#455a64" font-weight="400">model pull (Cloud → Fog) · retained parameters (Fog → Edge)</text>
+<rect x="990" y="788" width="430" height="92" rx="8" fill="#fff8e1" stroke="#f9a825" stroke-width="1.6"/><text x="1205.0" y="839.0" font-size="14" font-weight="700" text-anchor="middle" fill="#212121"></text>
+<text x="1010" y="810" font-size="12" text-anchor="start" fill="#f57f17" font-weight="700">Why this placement</text>
+<text x="1010" y="831" font-size="10.5" text-anchor="start" fill="#6d4c41" font-weight="400">Edge: features + forest on the node; decides alone at 8 of 8 votes.</text>
+<text x="1010" y="851" font-size="10.5" text-anchor="start" fill="#6d4c41" font-weight="400">Fog: peer context, spool while the Cloud is away, dashboards.</text>
+<text x="1010" y="871" font-size="10.5" text-anchor="start" fill="#6d4c41" font-weight="400">Cloud: storage, dashboard, model registry, drift, Telegram alerts.</text>
+<text x="740.0" y="935" font-size="10.5" text-anchor="middle" fill="#90a4ae" font-weight="400">SwarmSense · M2 I2A – Embedded Systems &amp; IoT · Equipe 25 · generated by make_diagram.py (do not edit the SVG by hand)</text>
 </svg>

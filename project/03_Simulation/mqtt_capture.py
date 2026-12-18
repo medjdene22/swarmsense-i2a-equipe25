@@ -4,7 +4,6 @@ Record every MQTT message under a prefix for a fixed time (JSON lines).
 
 Used by the evidence scripts that need to see the whole chain from outside:
   * esp32_live_capture.sh   device -> broker -> Fog (counts, chain latency)
-  * chain_latency.sh        emulator -> Fog -> Cloud
 Only paho-mqtt is needed. Passwords come from the environment (MQTT_PASSWORD)
 or --password-file, never from the command line.
 

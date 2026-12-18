@@ -1,40 +1,4 @@
-Exception in thread paho-mqtt-client-acl-anon-261145:
-Traceback (most recent call last):
-  File "/usr/lib/python3.14/threading.py", line 1082, in _bootstrap_inner
-    self._context.run(self.run)
-    ~~~~~~~~~~~~~~~~~^^^^^^^^^^
-  File "/usr/lib/python3.14/threading.py", line 1024, in run
-    self._target(*self._args, **self._kwargs)
-    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/imad/.venvs/swarmsense/lib/python3.14/site-packages/paho/mqtt/client.py", line 4478, in _thread_main
-    self.loop_forever(retry_first_connection=True)
-    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/imad/.venvs/swarmsense/lib/python3.14/site-packages/paho/mqtt/client.py", line 2301, in loop_forever
-    rc = self._loop(timeout)
-  File "/home/imad/.venvs/swarmsense/lib/python3.14/site-packages/paho/mqtt/client.py", line 1690, in _loop
-    rc = self.loop_read()
-  File "/home/imad/.venvs/swarmsense/lib/python3.14/site-packages/paho/mqtt/client.py", line 2102, in loop_read
-    rc = self._packet_read()
-  File "/home/imad/.venvs/swarmsense/lib/python3.14/site-packages/paho/mqtt/client.py", line 3149, in _packet_read
-    rc = self._packet_handle()
-  File "/home/imad/.venvs/swarmsense/lib/python3.14/site-packages/paho/mqtt/client.py", line 3819, in _packet_handle
-    return self._handle_connack()
-           ~~~~~~~~~~~~~~~~~~~~^^
-  File "/home/imad/.venvs/swarmsense/lib/python3.14/site-packages/paho/mqtt/client.py", line 3936, in _handle_connack
-    on_connect(
-    ~~~~~~~~~~^
-        self,
-        ^^^^^
-    ...<3 lines>...
-        properties,
-        ^^^^^^^^^^^
-    )
-    ^
-  File "/home/imad/Downloads/mimo2/project/03_Simulation/broker_acl_test.py", line 65, in <lambda>
-    c.on_connect = lambda cl, u, f, r, p: (rc.update(rc=int(r)), ev.set())
-                                                        ~~~^^^
-TypeError: int() argument must be a string, a bytes-like object or a real number, not 'ReasonCode'
-[PASS] A1 anonymous login refused — CONNACK rc=no CONNACK (5 = not authorised)
+[PASS] A1 anonymous login refused — CONNACK rc=135 (5 = not authorised)
 [PASS] A2 edge25 can publish edge/#
-[FAIL] A3 edge25 CANNOT publish fog/verdict — a Fog verdict was forged
+[PASS] A3 edge25 CANNOT publish fog/verdict — refused by the ACL
 [PASS] A4 fog25 can publish fog/verdict
