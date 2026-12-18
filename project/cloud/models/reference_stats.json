@@ -1,0 +1,39 @@
+{
+  "source": "train split of prepared_real (usable windows)",
+  "features": {
+    "w_step_kg": {
+      "mean": 0.2097815363135988,
+      "std": 2.061822660868754
+    },
+    "w_slope_kgh": {
+      "mean": 0.00010152220012050037,
+      "std": 1.6048105013544913
+    },
+    "grad_cm_mean": {
+      "mean": 3.162983499274918,
+      "std": 4.853735638197699
+    },
+    "grad_cm_var": {
+      "mean": 0.1348561627652298,
+      "std": 1.7241404505323286
+    },
+    "t_center_mean": {
+      "mean": 23.574251369810753,
+      "std": 10.734925157040317
+    },
+    "t_out_mean": {
+      "mean": 10.825766755892651,
+      "std": 7.314498515935256
+    },
+    "h_mean": {
+      "mean": 62.08164769932441,
+      "std": 15.10598785652765
+    },
+    "hour_frac": {
+      "mean": 0.4788812060060975,
+      "std": 0.2882800852750275
+    }
+  },
+  "alert_threshold": 0.8262625126635929,
+  "false_alarms_per_hive_month_budget": 30
+}

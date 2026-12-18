@@ -7,7 +7,7 @@
 > `marionettist/beeobserver-bob-dataset` (confirmed identical content; route
 > documented in `docs/05_data_acquisition.md`). The real pipeline has been run:
 > **505 696 windows** in `prepared_real/`, hive-independent splits verified
-> (19/19 leakage checks PASS).
+> (18/18 leakage checks PASS).
 
 Record: <https://zenodo.org/records/10407693> (concept DOI 10.5281/zenodo.8389137)
 
@@ -41,11 +41,13 @@ used for development/smoke tests. The real data **has** landed (see above);
   hive-independent splits (315 307 / 70 112 / 120 277 windows; 33 / 11 / 11
   hives). Note the source has 78 colonies, but only **55 hive keys appear in
   the streamed event subsets** used for preparation (191 files); splits cover
-  all 55 prepared hives (verified 19/19 by `ia/verify_splits.py`).
+  all 55 prepared hives (verified 18/18 by `ia/verify_splits.py`).
   `prep_stats.json`, `splits.json` and the trained-model metrics in
   `ia/` accompany it.
 * `prepared/` – synthetic pipeline output (development/smoke test).
-* `prepared_smoke/` – small synthetic subset used for schema validation.
+* `prepared_smoke/` – first partial pass of `prep_dataset.py` over 16 REAL files
+  (35 528 windows, most of them nuisance-masked), kept for schema validation;
+  superseded by `prepared_real/`.
 
 * `windows.csv` – 60-min windows (30-min hop) with the 8 Edge features + label
   (`0 normal / 1 pre-swarm / 2 imminent / 3 post-swarm`) + nuisance mask + split

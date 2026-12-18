@@ -15,7 +15,7 @@ entry 0x400805dc
 
 === SwarmSense edge node ===
 [wifi] connected, ip=10.13.37.2
-[dns] lookup imad-hp-elitebook-840-g5.tailda639a.ts.net -> 1 176.58.90.46
+[dns] lookup <node>.<tailnet>.ts.net -> <ip>
 [mqtt] TLS enabled, CA pinned (DigiCert chain)
 [com] mqtt connected
 

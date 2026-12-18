@@ -1,0 +1,140 @@
+# SwarmSense – Fog + Cloud on one Docker host (spec 4.1: "Linux VM or Docker").
+#
+#   cp .env.example .env              # local values; the server's .env is generated
+#                                      # in /opt/swarmsense by deploy/deploy.sh
+#   docker compose up -d --build
+#   docker compose logs -f fog cloud
+#
+# What the Internet can reach is listed under `ports` with a 0.0.0.0 bind and
+# comes from .env. PostgreSQL, InfluxDB and the plain MQTT listener bind to
+# 127.0.0.1 only. The Fog reaches the Cloud at http://cloud:8000 over the
+# private Compose network.
+
+services:
+  # ---------------------------------------------------------------- Fog: broker
+  mosquitto:
+    image: eclipse-mosquitto:2.0.20
+    # entrypoint.sh builds the password file and mosquitto.conf at start from
+    # the MOSQUITTO_*_PASSWORD variables (no secret committed) and adds the
+    # TLS listener on 8883 when MQTT_TLS_ENABLED=1.
+    entrypoint: ["/bin/sh", "/mosquitto/config/entrypoint.sh"]
+    environment:
+      MOSQUITTO_EDGE_PASSWORD: ${MOSQUITTO_EDGE_PASSWORD:?set MOSQUITTO_EDGE_PASSWORD in .env}
+      MOSQUITTO_FOG_PASSWORD: ${MOSQUITTO_FOG_PASSWORD:?set MOSQUITTO_FOG_PASSWORD in .env}
+      MOSQUITTO_NODERED_PASSWORD: ${MOSQUITTO_NODERED_PASSWORD:?set MOSQUITTO_NODERED_PASSWORD in .env}
+      MQTT_TLS_ENABLED: ${MQTT_TLS_ENABLED:-0}
+    ports:
+      - "${MQTT_PUBLIC_PORT:-8883}:8883"              # MQTT over TLS (Edge nodes)
+      - "127.0.0.1:${MQTT_LOCAL_PORT:-1885}:1883"     # plain MQTT, local tools only
+    volumes:
+      - ./fog/mosquitto/config:/mosquitto/config:ro
+      - ${MQTT_CERT_DIR:-./fog/mosquitto/certs}:/mosquitto/certs:ro
+      - mosquitto_data:/mosquitto/data
+    restart: unless-stopped
+
+  # ------------------------------------------------------------ Fog: dashboards
+  nodered:
+    build: ./fog/nodered
+    ports:
+      - "${NODERED_HTTP_PORT:-1880}:1880"
+    environment:
+      NODERED_MQTT_PASSWORD: ${MOSQUITTO_NODERED_PASSWORD:?set MOSQUITTO_NODERED_PASSWORD in .env}
+      NODERED_ADMIN_PASSWORD: ${NODERED_ADMIN_PASSWORD:-}   # empty = editor disabled
+    volumes:
+      - nodered_data:/data
+    depends_on: [mosquitto]
+    restart: unless-stopped
+
+  influxdb:
+    image: influxdb:1.8.10
+    environment:
+      INFLUXDB_DB: swarmsense
+    ports:
+      - "127.0.0.1:${INFLUX_PORT:-18086}:8086"
+    volumes:
+      - influx_data:/var/lib/influxdb
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    ports:
+      - "${GRAFANA_HTTP_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"     # view-only access without an account
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./fog/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./fog/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    depends_on: [influxdb]
+    restart: unless-stopped
+
+  # ------------------------------------------------------------- Fog: inference
+  fog:
+    build: ./fog/fog
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      MQTT_USER: fog25
+      MQTT_PASSWORD: ${MOSQUITTO_FOG_PASSWORD:?set MOSQUITTO_FOG_PASSWORD in .env}
+      TEAM_PREFIX: ${TEAM_PREFIX:-m2i2a/equipe25}
+      CLOUD_URL: http://cloud:8000
+      CLOUD_API_TOKEN: ${CLOUD_API_TOKEN:-}
+      INFLUX_URL: http://influxdb:8086
+      INFLUX_DB: swarmsense
+      SQLITE_PATH: /data/fog.db
+      MODEL_PATH: /app/model_fog.joblib
+      MODEL_POLL_INTERVAL_S: ${MODEL_POLL_INTERVAL_S:-60}
+      OTA_SAMPLE_MS: ${OTA_SAMPLE_MS:-0}
+    volumes:
+      - fog_data:/data
+    depends_on: [mosquitto, influxdb]
+    restart: unless-stopped
+
+  # -------------------------------------------------------------- Cloud: database
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-swarmsense}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-swarmsense}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-swarmsense} -d ${POSTGRES_DB:-swarmsense}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # ------------------------------------------------------------- Cloud: API + UI
+  cloud:
+    build: ./cloud
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-swarmsense}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-swarmsense}
+      CLOUD_API_TOKEN: ${CLOUD_API_TOKEN:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      MODEL_DIR: /app/models
+    ports:
+      - "${CLOUD_HTTP_PORT:-8000}:8000"
+    volumes:
+      # model registry: gets fog/fog/model_fog.joblib (published as v1 on first
+      # start) and reference_stats.json; uploads land here too
+      - ./cloud/models:/app/models
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mosquitto_data:
+  nodered_data:
+  influx_data:
+  grafana_data:
+  fog_data:
+  pgdata:

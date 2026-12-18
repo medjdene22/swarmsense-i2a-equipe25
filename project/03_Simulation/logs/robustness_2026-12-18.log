@@ -1,0 +1,31 @@
+== SwarmSense robustness test ==
+date:    2026-12-18 22:19:09 UTC
+target:  local stack, project project, broker 127.0.0.1:1885
+         SERVICE     STATUS
+         cloud       Up 30 seconds
+         db          Up 34 seconds (healthy)
+         fog         Up 33 seconds
+         grafana     Up 33 seconds
+         influxdb    Up 33 seconds
+         mosquitto   Up 34 seconds
+         nodered     Up 34 seconds (healthy)
+
+== A. Cloud outage (15s of traffic with the Cloud stopped) ==
+messages published during the outage: 179 verdicts (+ as many heartbeats)
+rows waiting in the Fog spool:        403
+after restart: spool 0 rows, Cloud measurements 403 -> 806 (+403)
+[PASS] A1 the Fog spooled 403 rows while the Cloud was down
+[PASS] A2 spool drained to zero
+[PASS] A3 every spooled message reached the Cloud (+403)
+
+== B. Broker outage: mosquitto stopped 12s in the middle of a run ==
+broker stopped for 1s + 12s (docker stop takes a few seconds)
+run: 249 windows published, 182 publishes refused (lost), 6 node reconnects
+[PASS] B1 the 6 emulated node(s) reconnected without help
+[PASS] B2 traffic resumed after the restart (249 windows; loss = 182 publishes)
+
+== C. Fog recovery: verdicts flow again after the broker restart ==
+run: 179 windows published, 179 Fog verdicts received
+[PASS] C1 the Fog subscribed again: 179 / 179 windows scored
+
+== 6 checks, 0 failed. Cloud measurements before/after: 403 / 806 ==

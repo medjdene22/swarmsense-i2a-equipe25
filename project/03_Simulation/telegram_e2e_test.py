@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
 """
-SwarmSense Cloud per-apiary UI + Telegram linking E2E test.
+SwarmSense Cloud E2E test: dashboard API, apiaries, Telegram linking, model registry.
 
 Runs the real Cloud (uvicorn) against a LOCAL stub Telegram Bot API server
 (TELEGRAM_API_BASE override), so no real Telegram traffic is needed:
-  T1 UI served at /ui and / ; bot status reports configured + username
-  T2 create apiary -> link_code; assign hive hive-001
+  T0 cloud starts; writes need the API token
+  T1 UI served at / and /ui; bot status reports configured + username
+  T2 create apiary -> link_code; assign hives
   T3 telegram "/link <CODE>" from chat 424242 binds the chat (poller)
-  T4 alert measurement for hive-001 -> sendMessage to the linked chat
-  T5 normal measurement -> no Telegram message
-  T6 "/unlink" removes the link; subsequent alert sends nothing
+  T4 an Edge alert message -> sendMessage to the linked chat
+  T5 a Fog alert (verdict with fog_alert) -> sendMessage too
+  T6 normal telemetry sends nothing; "/unlink" removes the link
+  T7 the bundled Fog model is published as v1; overview reports it
 
 Usage: python3 telegram_e2e_test.py     (exit 0 = all PASS)
-Requires: fastapi, uvicorn (cloud/requirements.txt).
+Requires: fastapi, uvicorn (cloud/requirements.txt), joblib, Docker.
 """
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -28,6 +31,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS = []
+TOKEN = "tg-e2e-token"
 
 
 def check(name, ok, detail=""):
@@ -67,10 +71,13 @@ class StubTelegram(BaseHTTPRequestHandler):
             self._reply({})
 
 
-def http(method, url, body=None, app_port=None):
+def http(method, url, body=None, token=TOKEN, headers=None):
+    hdr = {"Content-Type": "application/json", **(headers or {})}
+    if token:
+        hdr["X-API-Key"] = token
     req = urllib.request.Request(url, method=method,
                                  data=json.dumps(body).encode() if body is not None else None,
-                                 headers={"Content-Type": "application/json"})
+                                 headers=hdr)
     try:
         with urllib.request.urlopen(req, timeout=5) as r:
             raw = r.read()
@@ -95,12 +102,20 @@ def wait_until(fn, timeout=20, label=""):
 
 
 def main():
+    import platform
+    print(f"# SwarmSense Cloud / Telegram end-to-end test (stub Bot API, no real Telegram traffic)"
+          f"\n# date: {time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())}"
+          f"\n# host: {platform.node()} ({sys.version.split()[0]})", flush=True)
     stub_port = free_port()
     stub = ThreadingHTTPServer(("127.0.0.1", stub_port), StubTelegram)
     threading.Thread(target=stub.serve_forever, daemon=True).start()
     cloud_port = free_port()
     tmp = tempfile.mkdtemp(prefix="swarm-tg-")
-    # ephemeral PostgreSQL (the Cloud is Postgres-only since 2026-12-14)
+    model_dir = os.path.join(tmp, "models")
+    os.makedirs(model_dir)
+    shutil.copy(os.path.join(ROOT, "fog", "fog", "model_fog.joblib"), model_dir)
+    shutil.copy(os.path.join(ROOT, "cloud", "models", "reference_stats.json"), model_dir)
+
     pg_port = free_port()
     pg_name = f"swarm-tg-pg-{os.getpid()}"
     subprocess.run(["docker", "run", "-d", "--rm", "--name", pg_name,
@@ -117,59 +132,98 @@ def main():
            "DATABASE_URL": f"postgresql+psycopg://postgres:test@127.0.0.1:{pg_port}/swarmtest",
            "TELEGRAM_BOT_TOKEN": "test-token-not-real",
            "TELEGRAM_API_BASE": f"http://127.0.0.1:{stub_port}",
-           "TELEGRAM_POLL_INTERVAL_S": "1", "CLOUD_API_TOKEN": ""}
+           "TELEGRAM_POLL_INTERVAL_S": "1", "CLOUD_API_TOKEN": TOKEN,
+           "MODEL_DIR": model_dir}
     cloud = subprocess.Popen([sys.executable, "-m", "uvicorn", "app:app", "--host", "127.0.0.1",
                               "--port", str(cloud_port)],
                              cwd=os.path.join(ROOT, "cloud"), env=env,
                              stdout=open(os.path.join(tmp, "cloud.log"), "w"), stderr=subprocess.STDOUT)
     base = f"http://127.0.0.1:{cloud_port}"
     try:
-        up = wait_until(lambda: http("GET", f"{base}/api/telegram/status")[0] == 200, 30, "cloud up")
+        up = wait_until(lambda: http("GET", f"{base}/health", token=None)[0] == 200, 30, "cloud up")
         check("T0 cloud starts", up)
         if not up:
             print(open(os.path.join(tmp, "cloud.log")).read()[-2000:])
             return 1
-        st, body = http("GET", f"{base}/api/telegram/status")
-        check("T1 bot status configured + username", body.get("configured") and body.get("bot_username") == "SwarmSense_Bot", str(body))
+        st, _ = http("POST", f"{base}/api/apiaries", {"name": "x"}, token=None)
+        check("T0 write without token -> 401", st == 401, f"status={st}")
 
-        st, html = http("GET", f"{base}/ui")
-        check("T1 UI served", st == 200 and "per-apiary console" in html)
+        st, body = http("GET", f"{base}/api/telegram/status", token=None)
+        check("T1 bot status configured + username",
+              body.get("configured") and body.get("bot_username") == "SwarmSense_Bot", str(body))
+        st, html = http("GET", f"{base}/ui", token=None)
+        st2, html2 = http("GET", f"{base}/", token=None)
+        check("T1 dashboard served at /ui and /",
+              st == 200 and st2 == 200 and "SwarmSense" in html and "SwarmSense" in html2)
+        st, ov = http("GET", f"{base}/api/overview", token=None)
+        check("T1 overview is public and reports the bot and model v1",
+              st == 200 and ov.get("bot", {}).get("configured") and ov.get("model", {}).get("version") == "v1",
+              str(ov)[:200])
 
         st, apiary = http("POST", f"{base}/api/apiaries", {"name": "Apiary Nord"})
         code = apiary.get("link_code", "")
         check("T2 create apiary", st == 200 and bool(code), str(apiary))
         aid = apiary.get("id")
-        st, _ = http("POST", f"{base}/api/apiaries/{aid}/hives", {"hive_key": "hive-001"})
-        check("T2 assign hive-001", st == 200)
+        for hive in ("hive-001", "hive-002"):
+            st, _ = http("POST", f"{base}/api/apiaries/{aid}/hives", {"hive_key": hive})
+            check(f"T2 assign {hive}", st == 200)
 
         StubTelegram.updates.append({"update_id": 101, "message": {
             "text": f"/link {code}", "chat": {"id": 424242},
             "from": {"username": "beekeeper"}}})
-        linked = wait_until(lambda: bool(http("GET", f"{base}/api/apiaries/{aid}/telegram")[1].get("links")), 20, "telegram link")
+        linked = wait_until(lambda: bool(http("GET", f"{base}/api/apiaries/{aid}/telegram")[1].get("links")),
+                            20, "telegram link")
         check("T3 /link bound chat 424242", linked)
 
-        alert = {"hive_key": "hive-001", "observed_at_ms": 1700000000000,
-                 "topic": "m2i2a/equipe25/edge/alerts",
-                 "fields": {"class": "imminent",
-                            "explain": "weight range 1.20 kg in window, gradient +1.00 C"},
-                 "fog_verdict": {"topic": "m2i2a/equipe25/edge/alerts", "anomaly_score": 0.87, "model": "fog"}}
-        http("POST", f"{base}/api/measurements", alert)
+        http("POST", f"{base}/api/measurements", {
+            "hive_key": "hive-001", "observed_at_ms": 1700000000000,
+            "topic": "m2i2a/equipe25/edge/alerts",
+            "fields": {"class": "imminent", "explain": "5 of 8 trees vote abnormal"}})
         got = wait_until(lambda: any(str(s.get("chat_id")) == "424242" and "ALERT" in s.get("text", "")
-                                     and "hive-001" in s.get("text", "") for s in StubTelegram.sent), 15, "alert dispatch")
-        check("T4 alert dispatched to linked chat", got, str(StubTelegram.sent)[:200])
+                                     and "hive-001" in s.get("text", "") for s in StubTelegram.sent),
+                         15, "alert dispatch")
+        check("T4 Edge alert message dispatched to the linked chat", got, str(StubTelegram.sent)[:160])
+
+        http("POST", f"{base}/api/measurements", {
+            "hive_key": "hive-002", "observed_at_ms": 1700000030000,
+            "topic": "m2i2a/equipe25/edge/verdict",
+            "fields": {"cls": 0, "abnormal": 3, "n_trees": 8, "escalate": True,
+                       "f": [0.1, -0.2, 1.0, 0.01, 34.8, 18.0, 62.0, 0.5]},
+            "fog_verdict": {"fog_cls": 2, "fog_class": "imminent", "fog_score": 0.91, "fog_alert": True}})
+        got = wait_until(lambda: any(str(s.get("chat_id")) == "424242" and "hive-002" in s.get("text", "")
+                                     and "0.91" in s.get("text", "") for s in StubTelegram.sent),
+                         15, "fog alert dispatch")
+        check("T5 Fog alert (verdict with fog_alert) dispatched", got, str(StubTelegram.sent)[-160:])
 
         n0 = len(StubTelegram.sent)
-        http("POST", f"{base}/api/measurements",
-             {"hive_key": "hive-001", "observed_at_ms": 1700000060000,
-              "topic": "m2i2a/equipe25/edge/sensors", "fields": {"w": 42.0},
-              "fog_verdict": {"topic": "m2i2a/equipe25/edge/sensors", "anomaly_score": 0.99, "model": "fog"}})
+        http("POST", f"{base}/api/measurements", {
+            "hive_key": "hive-002", "observed_at_ms": 1700000060000,
+            "topic": "m2i2a/equipe25/edge/verdict",
+            "fields": {"cls": 0, "abnormal": 1, "n_trees": 8, "escalate": False,
+                       "f": [0.1, -0.2, 1.0, 0.01, 34.8, 18.0, 62.0, 0.5]},
+            "fog_verdict": {"fog_cls": 0, "fog_class": "normal", "fog_score": 0.05, "fog_alert": False}})
         time.sleep(3)
-        check("T5 normal telemetry sends nothing", len(StubTelegram.sent) == n0)
+        check("T6 normal window sends nothing", len(StubTelegram.sent) == n0)
+        st, alerts = http("GET", f"{base}/api/alerts", token=None)
+        check("T6 alert log is public and lists both alerts",
+              st == 200 and len(alerts.get("alerts", [])) == 2, str(alerts)[:200])
 
         StubTelegram.updates.append({"update_id": 102, "message": {
             "text": "/unlink", "chat": {"id": 424242}, "from": {"username": "beekeeper"}}})
-        unlinked = wait_until(lambda: http("GET", f"{base}/api/apiaries/{aid}/telegram")[1].get("links") == [], 20, "unlink")
+        unlinked = wait_until(lambda: http("GET", f"{base}/api/apiaries/{aid}/telegram")[1].get("links") == [],
+                              20, "unlink")
         check("T6 /unlink removed link", unlinked)
+
+        st, hives = http("GET", f"{base}/api/hives", token=None)
+        v = next((h["last_verdict"] for h in hives.get("hives", []) if h["hive_key"] == "hive-002"), None)
+        check("T7 hive list carries the latest verdict (fog_score, fog_alert)",
+              v is not None and v.get("fog_score") == 0.05 and v.get("fog_alert") is False, str(v))
+        st, series = http("GET", f"{base}/api/hives/hive-002/series", token=None)
+        st2, versions = http("GET", f"{base}/api/model/versions", token=None)
+        check("T7 series endpoint + model registry (1 version)",
+              st == 200 and len(series.get("verdicts", [])) == 2 and len(versions.get("versions", [])) == 1)
+        st, drift = http("GET", f"{base}/api/drift", token=None)
+        check("T7 drift monitor enabled with the training reference", drift.get("enabled") is True, str(drift)[:120])
     finally:
         cloud.terminate()
         try:

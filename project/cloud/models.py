@@ -37,11 +37,12 @@ class Apiary(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False)
 
-    hives: Mapped[list["Hive"]] = relationship(back_populates="apiary", cascade="delete-orphan")
+    # The FKs use ON DELETE SET NULL: deleting an apiary unassigns its hives and
+    # alerts instead of destroying them, so no ORM "delete-orphan" cascade here.
+    hives: Mapped[list["Hive"]] = relationship(back_populates="apiary")
     telegram_links: Mapped[list["TelegramLink"]] = relationship(
-        back_populates="apiary", cascade="delete-orphan")
-    alert_logs: Mapped[list["AlertLog"]] = relationship(
-        back_populates="apiary", cascade="delete-orphan")
+        back_populates="apiary", cascade="all, delete-orphan")   # FK ON DELETE CASCADE
+    alert_logs: Mapped[list["AlertLog"]] = relationship(back_populates="apiary")
 
 
 class Hive(Base):
@@ -62,8 +63,8 @@ class Hive(Base):
         onupdate=func.now())
 
     apiary: Mapped[Apiary | None] = relationship(back_populates="hives")
-    measurements: Mapped[list["Measurement"]] = relationship(
-        back_populates="hive", cascade="delete-orphan")
+    # no ORM cascade: measurements follow their hive through the FK (ON DELETE CASCADE)
+    measurements: Mapped[list["Measurement"]] = relationship(back_populates="hive")
 
 
 class Measurement(Base):
@@ -119,6 +120,7 @@ class AlertLog(Base):
     recipients: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     apiary: Mapped[Apiary | None] = relationship(back_populates="alert_logs")
+    hive: Mapped[Hive | None] = relationship()      # hive_id is SET NULL if the hive row goes
 
 
 class ModelVersion(Base):

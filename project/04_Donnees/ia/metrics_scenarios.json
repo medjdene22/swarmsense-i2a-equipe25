@@ -1,26 +1,6 @@
 {
   "quality_label": "[M]",
-  "quality_note": "accuracy / F1_macro on the held-out TEST HIVES of the real Senger dataset (windows.csv, hive-split, see ia/verify_splits.py)",
-  "quality_test_hives": {
-    "S3_edge_tree": {
-      "accuracy": 0.9103319836710261,
-      "f1_macro": 0.2642922105688577
-    },
-    "S2_fog_hgb": {
-      "accuracy": 0.9712081279047532,
-      "f1_macro": 0.2680715507445695
-    },
-    "S1_cloud_hgb": {
-      "accuracy": 0.9653882288384313,
-      "f1_macro": 0.271290496662323
-    },
-    "S4_cascade": {
-      "accuracy": 0.9693623884865769,
-      "f1_macro": 0.26821996132598036,
-      "escalation_rate": 0.07570025856980138,
-      "rule": "edge if cls==0 or tree-vote confidence >= 0.8 else fog (firmware swarmsense_edge.ino rule)"
-    }
-  },
+  "quality_note": "held-out TEST HIVES of the real Senger dataset (windows.csv, hive split); each scenario is scored with the rule it deploys",
   "test_hives": [
     5,
     36,
@@ -34,23 +14,343 @@
     108,
     128
   ],
+  "rules": {
+    "fog_threshold": 0.8262625126635929,
+    "edge_alert_votes": 8,
+    "edge_escalate_votes": 4,
+    "false_alarm_budget_per_hive_month": 30
+  },
+  "quality_test_hives": {
+    "S1_cloud": {
+      "argmax": {
+        "accuracy": 0.95581033780357,
+        "f1_macro": 0.28248237058211767
+      },
+      "alert_rule": {
+        "rule": "Cloud model: P(swarm window) >= 0.8262625126635929 (the Fog's threshold)",
+        "average_precision_swarm": 0.04780775491800255,
+        "window": {
+          "flagged": 2608,
+          "flag_rate": 0.02168328109281076,
+          "tp": 158,
+          "fp": 2450,
+          "fn": 1102,
+          "precision": 0.06058282208588957,
+          "recall": 0.1253968253968254,
+          "f1": 0.08169596690796278
+        },
+        "recall_per_class": {
+          "pre-swarm": 0.144,
+          "imminent": 0.07291666666666667,
+          "post-swarm": 0.09326424870466321
+        },
+        "events": {
+          "events": 4,
+          "detected_7d": 3,
+          "detected_24h": 3,
+          "detected_before": 2,
+          "event_recall_7d": 0.75,
+          "event_recall_24h": 0.75,
+          "random_event_recall": 0.9878594028442924,
+          "median_lead_hours": 15.0,
+          "false_alarms": 2449,
+          "hive_months": 148.0,
+          "false_alarms_per_hive_month": 16.542001145466596,
+          "per_event": [
+            {
+              "hive": 36,
+              "event": "2020-06-02 08:00:00",
+              "detected_7d": true,
+              "detected_24h": true,
+              "detected_before": true,
+              "lead_hours": 15.0
+            },
+            {
+              "hive": 36,
+              "event": "2021-05-19 14:00:00",
+              "detected_7d": false,
+              "detected_24h": false,
+              "detected_before": false,
+              "lead_hours": null
+            },
+            {
+              "hive": 86,
+              "event": "2021-05-30 05:00:00",
+              "detected_7d": true,
+              "detected_24h": true,
+              "detected_before": false,
+              "lead_hours": -8.1
+            },
+            {
+              "hive": 128,
+              "event": "2020-05-15 06:00:00",
+              "detected_7d": true,
+              "detected_24h": true,
+              "detected_before": true,
+              "lead_hours": 167.7
+            }
+          ]
+        },
+        "named_class_recall": {
+          "pre-swarm": 0.09714285714285714,
+          "imminent": 0.052083333333333336,
+          "post-swarm": 0.05181347150259067
+        }
+      }
+    },
+    "S2_fog": {
+      "argmax": {
+        "accuracy": 0.9561096468984095,
+        "f1_macro": 0.2746994928174032
+      },
+      "alert_rule": {
+        "rule": "Fog model: P(swarm window) >= 0.8262625126635929",
+        "average_precision_swarm": 0.043305882365741205,
+        "window": {
+          "flagged": 2544,
+          "flag_rate": 0.021151176035318475,
+          "tp": 160,
+          "fp": 2384,
+          "fn": 1100,
+          "precision": 0.06289308176100629,
+          "recall": 0.12698412698412698,
+          "f1": 0.08412197686645637
+        },
+        "recall_per_class": {
+          "pre-swarm": 0.14057142857142857,
+          "imminent": 0.08333333333333333,
+          "post-swarm": 0.10880829015544041
+        },
+        "events": {
+          "events": 4,
+          "detected_7d": 3,
+          "detected_24h": 3,
+          "detected_before": 2,
+          "event_recall_7d": 0.75,
+          "event_recall_24h": 0.75,
+          "random_event_recall": 0.9863268257261716,
+          "median_lead_hours": 19.5,
+          "false_alarms": 2383,
+          "hive_months": 148.0,
+          "false_alarms_per_hive_month": 16.09619792962307,
+          "per_event": [
+            {
+              "hive": 36,
+              "event": "2020-06-02 08:00:00",
+              "detected_7d": true,
+              "detected_24h": true,
+              "detected_before": true,
+              "lead_hours": 19.5
+            },
+            {
+              "hive": 36,
+              "event": "2021-05-19 14:00:00",
+              "detected_7d": false,
+              "detected_24h": false,
+              "detected_before": false,
+              "lead_hours": null
+            },
+            {
+              "hive": 86,
+              "event": "2021-05-30 05:00:00",
+              "detected_7d": true,
+              "detected_24h": true,
+              "detected_before": false,
+              "lead_hours": -7.6
+            },
+            {
+              "hive": 128,
+              "event": "2020-05-15 06:00:00",
+              "detected_7d": true,
+              "detected_24h": true,
+              "detected_before": true,
+              "lead_hours": 167.7
+            }
+          ]
+        },
+        "named_class_recall": {
+          "pre-swarm": 0.08,
+          "imminent": 0.041666666666666664,
+          "post-swarm": 0.07253886010362694
+        }
+      }
+    },
+    "S3_edge": {
+      "argmax": {
+        "accuracy": 0.8835355055413753,
+        "f1_macro": 0.2537419662115914
+      },
+      "alert_rule": {
+        "rule": "Edge alone: >= 8 of 8 trees vote abnormal",
+        "average_precision_swarm": 0.0238609317936886,
+        "window": {
+          "flagged": 4735,
+          "flag_rate": 0.03936746011290604,
+          "tp": 258,
+          "fp": 4477,
+          "fn": 1002,
+          "precision": 0.05448785638859557,
+          "recall": 0.20476190476190476,
+          "f1": 0.08607172643869893
+        },
+        "recall_per_class": {
+          "pre-swarm": 0.19314285714285714,
+          "imminent": 0.22395833333333334,
+          "post-swarm": 0.23834196891191708
+        },
+        "events": {
+          "events": 4,
+          "detected_7d": 3,
+          "detected_24h": 3,
+          "detected_before": 2,
+          "event_recall_7d": 0.75,
+          "event_recall_24h": 0.75,
+          "random_event_recall": 0.9996859272976838,
+          "median_lead_hours": 27.0,
+          "false_alarms": 4478,
+          "hive_months": 148.0,
+          "false_alarms_per_hive_month": 30.2470727355653,
+          "per_event": [
+            {
+              "hive": 36,
+              "event": "2020-06-02 08:00:00",
+              "detected_7d": true,
+              "detected_24h": true,
+              "detected_before": true,
+              "lead_hours": 27.0
+            },
+            {
+              "hive": 36,
+              "event": "2021-05-19 14:00:00",
+              "detected_7d": true,
+              "detected_24h": true,
+              "detected_before": false,
+              "lead_hours": -18.3
+            },
+            {
+              "hive": 86,
+              "event": "2021-05-30 05:00:00",
+              "detected_7d": false,
+              "detected_24h": false,
+              "detected_before": false,
+              "lead_hours": null
+            },
+            {
+              "hive": 128,
+              "event": "2020-05-15 06:00:00",
+              "detected_7d": true,
+              "detected_24h": true,
+              "detected_before": true,
+              "lead_hours": 167.7
+            }
+          ]
+        },
+        "named_class_recall": {
+          "pre-swarm": 0.17485714285714285,
+          "imminent": 0.020833333333333332,
+          "post-swarm": 0.05181347150259067
+        }
+      }
+    },
+    "S4_cascade": {
+      "argmax": {
+        "accuracy": 0.9379016769623453,
+        "f1_macro": 0.2654049460173128
+      },
+      "alert_rule": {
+        "rule": "Edge alert OR Fog alert",
+        "average_precision_swarm": 0.04155795420014968,
+        "window": {
+          "flagged": 5757,
+          "flag_rate": 0.04786451274973603,
+          "tp": 264,
+          "fp": 5493,
+          "fn": 996,
+          "precision": 0.04585721730067743,
+          "recall": 0.20952380952380953,
+          "f1": 0.07524583155194528
+        },
+        "recall_per_class": {
+          "pre-swarm": 0.19428571428571428,
+          "imminent": 0.23958333333333334,
+          "post-swarm": 0.24870466321243523
+        },
+        "events": {
+          "events": 4,
+          "detected_7d": 4,
+          "detected_24h": 4,
+          "detected_before": 2,
+          "event_recall_7d": 1.0,
+          "event_recall_24h": 1.0,
+          "random_event_recall": 0.9999496207301082,
+          "median_lead_hours": 9.7,
+          "false_alarms": 5494,
+          "hive_months": 148.0,
+          "false_alarms_per_hive_month": 37.10974042188383,
+          "per_event": [
+            {
+              "hive": 36,
+              "event": "2020-06-02 08:00:00",
+              "detected_7d": true,
+              "detected_24h": true,
+              "detected_before": true,
+              "lead_hours": 27.0
+            },
+            {
+              "hive": 36,
+              "event": "2021-05-19 14:00:00",
+              "detected_7d": true,
+              "detected_24h": true,
+              "detected_before": false,
+              "lead_hours": -18.3
+            },
+            {
+              "hive": 86,
+              "event": "2021-05-30 05:00:00",
+              "detected_7d": true,
+              "detected_24h": true,
+              "detected_before": false,
+              "lead_hours": -7.6
+            },
+            {
+              "hive": 128,
+              "event": "2020-05-15 06:00:00",
+              "detected_7d": true,
+              "detected_24h": true,
+              "detected_before": true,
+              "lead_hours": 167.7
+            }
+          ]
+        },
+        "named_class_recall": {
+          "pre-swarm": 0.17485714285714285,
+          "imminent": 0.026041666666666668,
+          "post-swarm": 0.06217616580310881
+        }
+      },
+      "escalation_rate": 0.16460337387863017
+    }
+  },
   "network": {
     "label": "[M]",
-    "telemetry_bytes": 138,
-    "alert_bytes": 101,
-    "escalate_bytes": 100,
-    "per_minute": {
-      "S1_all_cloud": 138,
-      "S2_fog": 138,
-      "S3_edge": 0,
-      "S4_cascade": 9
-    }
+    "message_bytes": {
+      "edge_sensors_heartbeat": 218,
+      "edge_verdict": 163,
+      "edge_alert": 173
+    },
+    "per_minute_per_hive": {
+      "S1_all_cloud": 218,
+      "S2_fog": 5.433333333333334,
+      "S3_edge": 0.0,
+      "S4_cascade": 5.433333333333334
+    },
+    "note": "S2 and S4 have the same uplink in this implementation: every window is sent to the Fog and scored there; the cascade changes who decides, not what is sent. Dashboard heartbeats (every 5 s) are not counted: they serve the dashboards, not the decision."
   },
   "energy": {
     "label": "[E]",
     "assumptions": "ESP32 datasheet: TX 160 mA, CPU 45 mA, deep-sleep 10 uA; 1 s sample, 50 ms publish",
     "mAh_per_day": {
-      "fixed_1s_1min_publish": 1211.4285714285716,
+      "fixed_1s": 1211.4285714285716,
       "adaptive_calm_15s": 85.02319999999999,
       "adaptive_burst_100ms": 1211.4285714285716
     }
@@ -60,62 +360,20 @@
     "bom_DA": {
       "ESP32 dev board": 1200,
       "6x DS18B20": 1800,
-      "BME280": 600,
+      "DHT22": 600,
       "HX711 + load cell 50kg": 2500,
       "power + enclosure": 1500
     },
     "edge_node_total_DA": 7600,
     "fog_gateway_DA": 25000,
     "cloud_per_year_DA": 0,
-    "note": "cloud = free tier / institutional VM in the simulation"
+    "note": "cloud = rented VM / free tier in the simulation"
   },
-  "quality_export_rule": {
-    "note": "micromlgen exports a hard majority vote of the 8 trees, sklearn .predict() averages leaf probabilities; identical forest, different aggregation (Annex F.6: PC/C agree 100% under the export rule)",
-    "S3_edge_tree": {
-      "accuracy": 0.8827539762381835,
-      "f1_macro": 0.2539230577291864
-    },
-    "S4_cascade": {
-      "accuracy": 0.9741180774379141,
-      "f1_macro": 0.2708613676955621,
-      "escalation_rate": 0.11167554894119408
-    }
-  },
-  "quality_notes": {
-    "rules": "quality_test_hives uses sklearn .predict() for every placement (one rule => fair comparison); quality_export_rule repeats S3/S4 with the hard-vote rule exported to model.h",
-    "S4_cascade": "firmware rule = clear if cls==0 or conf>=0.8; conf is the share of the 8 trees voting for the winning class (model.h exposes votes_out, generated by make_edge_artifacts.py), so escalation fires on-device exactly as benchmarked here"
-  },
-  "mqtt_rtt_tls_emqx": {
-    "label": "[M]",
-    "broker": "EMQX Cloud private broker (instance redacted, eu-central-1)",
-    "tls": true,
-    "n_ok": 100,
-    "n_sent": 100,
-    "mean_ms": 169.10377485999106,
-    "std_ms": 0.7629011652393316
-  },
-  "mqtt_rtt": {
-    "label": "[M]",
-    "broker": "broker.emqx.io",
-    "n_ok": 100,
-    "n_sent": 100,
-    "mean_ms": 172.76993090000076,
-    "std_ms": 1.6253232642949003
-  },
-  "rest_latency": {
-    "label": "[M]",
-    "url": "http://127.0.0.1:8000/api/measurements",
-    "n_ok": 100,
-    "n_sent": 100,
-    "mean_ms": 69.1800186599977,
-    "std_ms": 13.520760975136259
-  },
-  "network_note": "[M] mqtt_rtt*/rest_latency are live measurements from earlier runs (data-independent, >=100 reps); quality sections re-measured on the real Senger data",
-  "edge_model_flash_bytes": 72945,
+  "edge_model_flash_bytes": 70709,
   "edge_inference_us": {
     "label": "[I]",
-    "pc_mean_us": 2177.936289954232,
-    "esp32_estimate_us": 17423.490319633856,
-    "scaling": "PC -> ESP32 @240MHz, x8 factor assumed"
+    "pc_mean_us": 2174.5004349941155,
+    "device_wokwi_us": 34.1,
+    "source": "wokwi_replay_2026-12-18.log"
   }
 }

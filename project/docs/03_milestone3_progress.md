@@ -1,403 +1,214 @@
-# Milestone 3 progress — AI pipeline & operational MQTT chain
+# Milestone 3 — AI pipeline and operational MQTT chain (progress report)
 
-**Status:** 2026-12-05 · real Senger data prepared + benchmarked end-to-end ·
-split leakage verified BY HIVE (PASS) · S1/S2/S3(+cascade) re-run on real data
-**Updated:** 2026-12-10 — full code review pass: firmware cascade fixed, Fog/Cloud
-bugs fixed, artifacts regenerated with pinned toolchain, E2E suite 16/16 PASS
-(see §12). Numbers in §3/§10 below are the regenerated ones.
+**Status (2026-12-18):** the chain Edge → MQTT/TLS → Fog → REST → PostgreSQL →
+dashboard/Telegram runs end to end and is deployed on the project server. The
+Fog and Edge models were retrained and their decision thresholds set by one
+false-alarm budget. Their quality is weak and is reported as measured in §4.
+Every number below was produced on 2026-12-18 by a script in `ia/` or
+`03_Simulation/`; the logs are in `03_Simulation/logs/` (file names in §5).
+Labels: **[M]** measured, **[I]** indicative (simulator), **[E]** estimated.
 
-## 1. What was built since Milestone 2
+## 1. What is delivered
 
-| Component | File | Status |
+| Piece | Where | Evidence |
 |---|---|---|
-| Fog model (HistGradientBoosting, edge + peer-relative features) | `ia/train_fog_model.py`, `fog/fog/model_fog.joblib` | ✅ trained |
-| Fog service: feature derivation, **live peer-relative scoring**, SQLite spool, REST forward, verdict publish | `fog/fog/service.py` | ✅ verified live |
-| Apiary emulator (option E): N hives over MQTT, outage mode | `ia/emu_apiary.py` | ✅ verified live |
-| S1/S2/S3(+cascade) benchmark harness | `ia/benchmark_scenarios.py` | ✅ ran (real data, 2026-12-05) |
-| Cloud ingest verified | `cloud/app.py` | ✅ verified live |
+| Edge firmware: features on the node, 8-tree forest, vote rule, verdict message, offline queue, parameter update | `edge/wokwi/` (PlatformIO `replay` and `live` environments) | Wokwi replay log, F.6 check (§6) |
+| Broker with accounts, topic ACL and TLS | `fog/mosquitto/`, `project/docker-compose.yml` | ACL test, TLS test (§5) |
+| Fog inference service: scoring with peer deviations, SQLite spool, model pull from the Cloud registry | `fog/fog/` | e2e suite, robustness test (§5) |
+| Dashboards: Node-RED, Grafana + InfluxDB | `fog/nodered/`, `fog/grafana/` | running in the stack |
+| Cloud: ingest, PostgreSQL, web dashboard, model registry, drift monitor, Telegram bot | `cloud/` | Telegram/admin e2e test (§5) |
+| One compose file and a deploy script | `project/docker-compose.yml`, `deploy/` | deployment (§2) |
+| Python emulator replaying real windows | `ia/emu_apiary.py`, `04_Donnees/ia/demo_apiary.json` | used by every live test |
 
-## 2. Live chain test (2026-12-02) — [M]
+## 2. Deployed chain
 
-Setup: fog service → `broker.emqx.io`, cloud FastAPI on localhost, 8 emulated
-hives @1 msg/s for 20 s.
+One Docker host runs the whole stack (`deploy/deploy.sh`). The server has no
+IP of its own; a port forwarder maps four public ports:
 
-| Result | Value |
-|---|---|
-| messages sent by emulator | 160 (0 errors) |
-| fog verdicts published (`…/fog/verdict`) | 113 received by monitor |
-| measurements forwarded to Cloud (REST) | 303 total, 10 hives |
-| handler errors after fix | 0 |
+| Public | Service | Access |
+|---|---|---|
+| `http://ssh.alpha.openscaler.net:9484` | Cloud dashboard + API | public read, token for writes |
+| `http://ssh.alpha.openscaler.net:9131` | Grafana | view-only, no login |
+| `http://ssh.alpha.openscaler.net:9437/ui` | Node-RED dashboard | public (editor disabled) |
+| `ssl://ssh.alpha.openscaler.net:9521` | MQTT over TLS, private CA | accounts `edge25`, `fog25` |
 
-Chain: **emulated hive → MQTT → fog (peer-relative scoring) → REST → cloud DB**.
+Plain MQTT, PostgreSQL and InfluxDB listen on `127.0.0.1` only. Secrets are
+generated on the server into `/opt/swarmsense/.env` (mode 600) and never
+printed; the Telegram bot token is the only value copied from the development
+machine.
 
-## 3. Quantified scenario comparison — REAL DATA (2026-12-05) [M]
+## 3. Message contract and decisions
 
-`ia/benchmark_scenarios.py --prep 04_Donnees/prepared_real --edge edge/wokwi
---skip-network` → `04_Donnees/ia/metrics_scenarios.json` (the previously
-measured network/energy/cost sections were merged, not clobbered).
-Quality = accuracy / macro-F1 on the **11 held-out TEST HIVES**
-(5, 36, 49, 57, 66, 70, 78, 86, 107, 108, 128 → 120 277 windows, hive-split,
-verified leakage-free in §3a). Model per placement:
-S1 = HistGB trained on **all 44 non-test hives** (384 668 windows),
-S2 = fog HistGB on the 33 train hives, S3 = edge RF 8×depth6,
-S4 = cascade (edge decides if `cls==0` or tree-vote confidence ≥ 0.8, else Fog).
+All topics are under `m2i2a/equipe25/`.
 
-| Metric | S1 all-Cloud | S2 Fog | S3 Edge | S4 cascade | Label |
+| Topic | Direction | Payload | Role |
+|---|---|---|---|
+| `edge/verdict` | Edge → Fog | `{ts, key, cls, abnormal, n_trees, escalate, f:[8 features]}` | one per inference; the Fog scores exactly these features |
+| `edge/sensors` | Edge → Fog | raw sample | heartbeat for the dashboards, never scored |
+| `edge/alerts` | Edge → Fog | retained alert | local alert of the Edge alone |
+| `fog/verdict` | Fog → all | `{ts, key, edge_cls, escalated, fog_cls, fog_score, fog_class, fog_alert, model}` | the Fog's decision for that window |
+| `fog/status` | Fog → all | retained heartbeat | broker, Cloud reachable, spool size, model hash and version, alert threshold |
+| `edge/commande/model` | Fog → Edge | retained parameters | sampling period and vote thresholds |
+
+Decisions (set by `ia/alert_policy.py`, budget of 30 false alarms per hive and
+per month of observation):
+
+* **Edge:** a local alert needs all 8 trees voting abnormal; from 4 abnormal
+  votes the window is marked for the Fog. The Edge never derives anything else.
+* **Fog:** alert when P(swarm window) ≥ 0.8263.
+* **System:** an alert when either decides so.
+
+The Fog uses the features as sent, plus each weight/temperature feature's
+deviation from the median of the other hives seen in the last 30 minutes.
+Before this pass the Fog derived its own features from raw telemetry and was
+served a vector it had never been trained on; that code is gone.
+
+## 4. Model quality — as measured
+
+**Data and splits.** 505 696 windows of 60 min (hop 30 min) from 55 hives of
+the Senger dataset; 8 features; labels 0 normal / 1 pre-swarm (up to 7 days
+before) / 2 imminent (24 h) / 3 post-swarm (24 h). Splits are by hive: 33 /
+11 / 11 hives (315 307 / 70 112 / 120 277 windows), 18/18 checks pass
+(`ia/verify_splits.py`). The test hives carry 4 swarm episodes.
+
+**Method.** The Fog model was chosen among 12 configurations by
+leave-one-hive-out average precision on the 10 non-test hives that contain
+swarm windows; the choice is depth 3, 8 leaves, 300 iterations. The alert
+threshold of each model is then set so that its out-of-fold false alarms on
+20 non-test hives (346 hive-months) stay under the budget. Test hives are used
+once, at the end.
+
+**Trade-off (table `04_Donnees/ia/alert_budget.json`, built by `ia/alert_budget.py`).**
+Windows: recall / precision of swarm windows on the test hives. Episodes: swarm
+episodes with at least one alert in the 8 days around them (number flagged
+before the swarm in brackets). FA: false alarms per hive-month on the test
+hives. Chance: share of episodes that alerts placed at random at the same rate
+would also "detect".
+
+| Budget (FA per hive-month) | Fog threshold | Window recall / precision | Episodes | FA | Chance |
 |---|---|---|---|---|---|
-| Accuracy (test hives) | 0.965 | 0.971 | 0.910 | 0.969 | [M] |
-| Macro-F1 (test hives) | 0.271 | 0.268 | 0.264 | 0.268 | [M] |
-| Windows decided on the node | 0 % | 0 % | 100 % | 92.4 % (7.6 % escalated) | [M] |
-| Uplink bytes/min/hive | 138 | 138 | 0 | 9 | [M] |
-| Edge inference time | — | — | 1.4 ms PC → ~11 ms ESP32 est.; 63.7 µs on device | same as S3 | [I] |
-| Model Flash (exported) | — | 1 336 KB joblib | 72.9 KB `model.h` | 72.9 KB | [M] |
-| Energy node/day | 1211 mAh | 1211 mAh | 85 mAh (adaptive) | 85–1211 mAh | [E] |
-| Node cost | 7 600 DA | 7 600 DA + 25 000 DA gw | 7 600 DA | 7 600 + gw | [E] |
+| 3 | 0.9835 | 0.00 / 0.027 | 1/4 (1) | 1.4 | 32 % |
+| 15 | 0.9379 | 0.04 / 0.047 | 2/4 (2) | 6.9 | 84 % |
+| **30 (deployed)** | **0.8263** | **0.13 / 0.063** | **3/4 (2)** | **16.1** | 99 % |
+| 60 | 0.4239 | 0.22 / 0.052 | 4/4 (3) | 33.7 | 100 % |
+| 180 | 0.0012 | 0.66 / 0.040 | 4/4 (3) | 134.2 | 100 % |
 
-*(Regenerated 2026-12-10, pinned sklearn 1.10. The 2026-12-05 run read S2
-0.966/0.274 and S4 0.966/0.275 — same method, version noise.)*
+The Edge forest alone has no vote count that meets a budget below 90: its
+strictest rule (8 of 8) gives 0.20 / 0.054, 3/4 episodes (2 before), 30.2 FA.
 
-**Which placement wins:** on quality the four placements are **statistically
-tied** (macro-F1 0.264–0.271) — the Cloud's extra data (44 vs 33 hives) buys
-nothing measurable, so placement is decided by latency/energy/bandwidth.
-**S4 (cascade)** is the recommended deployment: Fog-level quality (0.969/0.268)
-while deciding 92.4 % of windows on the ESP32 and pushing only 9 B/min/hive
-uplink (15× less than S1/S2). S1's only real advantage stays the full-dataset
-retraining loop (drift detector, model registry), not inference.
+**Scenarios on the test hives (`ia/benchmark_scenarios.py`, deployed rules).**
 
-Aggregation-rule caveat (Annex F.6): `model.h` exports the forest as a **hard
-majority vote** of the 8 trees while sklearn `.predict()` averages leaf
-probabilities. Re-running S3/S4 with the export rule (`quality_export_rule` in
-the JSON) gives S3 0.883/0.254 and **S4 0.974/0.271** — the cascade matches or
-beats every single placement under the rule the firmware actually runs. PC and C models agree
-**100 % on the same inputs** (`ia/check_f6_consistency.py` → PASS, §11).
+| Scenario | Rule | Accuracy / macro-F1 | Window recall / precision | Episodes | FA per hive-month |
+|---|---|---|---|---|---|
+| S1 all-Cloud | Cloud model ≥ 0.8263 | 0.956 / 0.282 | 0.125 / 0.061 | 3/4 | 16.5 |
+| S2 Fog | P(swarm) ≥ 0.8263 | 0.956 / 0.275 | 0.127 / 0.063 | 3/4 | 16.1 |
+| S3 Edge alone | 8 of 8 trees | 0.884 / 0.254 | 0.205 / 0.054 | 3/4 | 30.2 |
+| S4 cascade (deployed) | Edge alert OR Fog alert | 0.938 / 0.265 | 0.210 / 0.046 | 4/4 | 37.1 |
 
-Network latencies (live, ≥100 repetitions, carried over — data-independent):
+**What this means.** Accuracy near 0.95 is the 99 % "normal" class and says
+nothing. The honest figures are these: at the deployed point, about 5 % of
+alerts fall on swarm windows, against 0.8 % for all windows — the models rank
+swarm windows roughly 6 to 8 times above chance, and 95 % of the alerts are
+false. Alerts placed at random at the same rate would also flag almost every
+episode, so "episodes detected" is not evidence of skill by itself. Of the 4
+test episodes, 2 get an alert before the swarm (19.5 h and 7 days ahead), one
+only 8 h after it and one not at all. The cascade is kept because it is the
+only configuration that flags all 4, at the cost of twice the false alarms of
+the Fog alone. Two attempts to improve this were measured and rejected:
+feeding the Edge vote count to the Fog model as an extra feature (no gain on
+the test hives), and the earlier Edge model search (no better forest).
 
-| Path | Mean | Std | n | Label |
-|---|---|---|---|---|
-| MQTT round trip via `broker.emqx.io` (edge→fog path) | 172.8 ms | 1.6 ms | 100/100 | [M] |
-| MQTT round trip, TLS to private EMQX broker | 169.1 ms | 0.8 ms | 100/100 | [M] |
-| REST POST to local FastAPI (fog→cloud path) | 69.2 ms | 13.5 ms | 100/100 | [M] |
+## 5. Evidence (all 2026-12-18, logs in `03_Simulation/logs/`)
 
-### 3a. Split-leakage verification — **PASS** (2026-12-05) [M]
+| Test | Result [M] | Log |
+|---|---|---|
+| `e2e_test.py` — unit checks, live chain with real windows, Cloud outage, model hot-reload, broker ACL | 28/28 PASS | `e2e_2026-12-18.log` |
+| Cloud stopped while traffic flows: 239 windows sent, rows spooled / delivered after restart | 541 / 541 | same (B3) |
+| New model published in the registry → Fog pulls and reloads it | `model reloaded from cloud (version=v2 …)` | same (B4) |
+| `robustness_test.sh` against the compose stack | 6/6 PASS | `robustness_2026-12-18.log` |
+| Broker stopped 12 s mid-run | 6 nodes reconnected alone; 249 windows published, 182 publishes refused; Fog scored 179/179 afterwards | same |
+| Cloud stopped while traffic flows (compose stack) | 403 rows spooled, 403 delivered after restart | same |
+| `telegram_e2e_test.py` — apiaries, linking, alert dispatch, registry, drift (stub Bot API) | 17/17 PASS | `telegram_e2e_2026-12-18.log` |
+| `broker_acl_test.py` — anonymous refused; `edge25` cannot publish `fog/#`; `fog25` can | 4/4 PASS | `broker_acl_2026-12-18.log` |
+| `verify_splits.py` | 18/18 PASS | `verify_splits_2026-12-18.log` |
+| `check_f6_consistency.py` | PASS on all three legs | `f6_consistency_2026-12-18.log` |
 
-Requirement: spec §4.3 "splits BY HIVE, never by row". New harness
-`ia/verify_splits.py --prep 04_Donnees/prepared_real` checks the *actual*
-prepared data against `splits.json` + `prep_stats.json` — **19/19 checks
-PASS** (exit 0), no fix to `prep_dataset.py` was needed:
+Against the deployed server, from a laptop over the Internet:
 
-| Check | Expected | Got | Result |
-|---|---|---|---|
-| train ∩ val / train ∩ test / val ∩ test (hive keys) | 0 / 0 / 0 | 0 / 0 / 0 | PASS |
-| window hives outside any split (orphans) | 0 | 0 | PASS |
-| split hives absent from data (unused) | 0 | 0 | PASS |
-| `window.split` vs `split(hive_key)` mismatches | 0 | 0 | PASS |
-| total windows vs `prep_stats.json` | 505 696 | 505 696 | PASS |
-| windows train / val / test | 315 307 / 70 112 / 120 277 | same | PASS |
-| hives train / val / test (55 total) | 33 / 11 / 11 | 33 / 11 / 11 | PASS |
-| label counts vs `prep_stats.json` | 501 621 / 2 769 / 649 / 657 | same | PASS |
-| LOHO folds: `train ∩ test = ∅` (each of 55) | 0 leaked | 0 | PASS |
-| LOHO folds: `train ∪ {test} = all 55 hives`, test hives bijective | complete | complete | PASS |
+| Test | Result [M] | Log |
+|---|---|---|
+| `server_tls_test.sh` — TLS with the pinned private CA (TLS 1.3), anonymous refused, ACL, plain 1883 closed | 6/6 PASS | `server_tls_2026-12-18.log` |
+| `e2e_test.py --cloud-url … --tls` — emulator over TLS, Cloud stores the verdicts, model published → Fog reloads it, trained model published back | 22/22 PASS: 359 windows sent, 359 Fog verdicts returned, 359 stored; Fog ends on the trained model (`v5`) | `e2e_server_2026-12-18.log` |
+| `robustness_test.sh --remote` — Cloud and broker stopped on the server mid-traffic | not run (see `docs/TODO_m3_handoff.md`) | — |
+| `esp32_live_capture.sh` — Wokwi node over TLS to the server, serial monitor and broker traffic recorded together | not run (see `docs/TODO_m3_handoff.md`) | — |
 
-Hive keys are assigned in `prep_dataset.make_splits()` (seed 7): the sorted
-unique hive list is shuffled once, then sliced 20 % test / 20 % val / 60 %
-train; each window inherits its hive's split (`win["split"] =
-win["hive_key"].map(split_of)`), so a row can never be split away from its
-hive. The LOHO folds are generated from the same shuffled list
-(`{"test_hive": k, "train_hives": keys != k}`) — one fold per hive.
+## 6. Studies required by the spec
 
-Independent corroboration: the 55-fold leave-one-hive-out study
-(`04_Donnees/ia/loho_study.json` [M]) puts the leaky row-split at 0.850 acc
-vs **0.816 for LOHO — a −3.4 pt leakage gap**, i.e. row-splitting *would*
-have flattered the models; the shipped split does not use it. (Window total:
-**505 696** — an earlier draft of §10 said "505 396"; typo, corrected there.)
+* **Annex F.6 (PC model = exported C model = device).** On the 300 replay
+  windows the sklearn forest under the export rule and the compiled `model.h`
+  agree on 100 % of the windows (accuracy 0.323 both), and the Wokwi replay
+  prints 0.323. sklearn's own `.predict()` differs on 24 windows by design
+  (leaf-probability average instead of hard vote).
+* **On-device cost.** 34.1 µs per inference in the simulator [I]. Firmware
+  build [M]: `replay` RAM 8.5 % (27 856 B), Flash 44.8 % (587 749 B);
+  `live` (WiFi + TLS) RAM 17.0 % (55 748 B), Flash 83.2 % (1 090 383 B).
+* **Compression (`ia/compress_model.py`, test hives).** Alert = the model's own
+  prediction is not "normal": DT depth 4 (2 447 B) recall 0.645 / precision
+  0.053; DT depth 6 (8 540 B) 0.620 / 0.059; RF 4×depth 4 (11 634 B) 0.276 /
+  0.026; RF 8×depth 6 (72 815 B) 0.294 / 0.028; the shipped forest with
+  thresholds on a 1/256 grid (70 306 B) 0.290 / 0.027; RF 16×depth 8
+  (435 359 B) 0.274 / 0.037. The forest is kept for its vote rule, not for
+  accuracy; a single tree is 8× smaller and no worse.
+* **Hive-independent validation (`ia/loho_eval.py`, shipped forest).** Random
+  row split 0.823 accuracy / 0.258 macro-F1; leave-one-hive-out (55 folds)
+  0.816 ± 0.201 / 0.345; leave-one-group-out (36 folds, a proxy: the data has
+  no apiary coordinates, hives are grouped by key) 0.824 ± 0.160 / 0.339. With
+  this recipe no leakage gap is visible; the splits stay by hive anyway.
+* **Uplink (`network_budget` in `metrics_scenarios.json`).** Heartbeat 218 B;
+  verdict 163 B. Per hive and minute of simulated time: all-Cloud 218 B,
+  Fog and cascade 5.4 B (one verdict every 30 min), Edge alone 0.
 
-## 4. Peer-relative anomaly detection (innovation #2)
+## 7. What changed in this pass
 
-`fog/fog/service.py` keeps a rolling window per hive and scores each hive
-against the **apiary medians** of the same moments (weight step, brood-nest
-gradient). Weather confounds cancel across neighbours. On the synthetic set,
-adding the 3 peer features to the Fog model lifted macro-F1 from 0.490 (edge
-tree) to 0.504 with the same accuracy.
+* **Feature contract.** The Edge sends its 8 features in `edge/verdict`; the
+  Fog uses them verbatim. The Fog no longer derives features.
+* **Decision thresholds.** Both models are calibrated on the same hives, for
+  the same false-alarm budget; episode-level metrics and a chance reference
+  replaced accuracy as the reported criterion.
+* **Cloud.** Model registry with an upload endpoint (the bundled model is
+  published as v1 at first start), Fog heartbeat, drift monitor, a web
+  dashboard (`cloud/static/index.html`), robust Telegram poller and alert
+  worker, constant-time token check.
+* **Fog.** `service.py` split into `config.py`, `model.py`, `spool.py`,
+  `service.py`; bounded spool; atomic model swap; an invalid registry artifact
+  is rejected once and the current model kept.
+* **Broker and dashboards.** One compose file; passwords and TLS config
+  generated at start and owned by the `mosquitto` user (the first stack start
+  crashed on a root-owned password file); Node-RED editor disabled without a
+  password; Grafana and InfluxDB pinned.
+* **Deployment.** `deploy/` with secrets, private CA, images built locally and
+  shipped (building on the server stalled on package downloads).
+* **Fixed on the way:** `POST /api/model` rejected every multipart upload
+  (parameters read from the body instead of form fields); `/api/alerts`
+  returned 500 as soon as one alert existed; the model upload could overwrite
+  a published file.
 
-## 5. Fixes & lessons today
+## 8. Limits of the simulation
 
-- paho network thread dies if `on_message` raises → wrap handlers in
-  try/except (fixed in `service.py`).
-- Feature contract must be shared between trainer and serving code: the fog
-  model expects 11 features (8 edge + 3 peer) — service now derives them and
-  computes peer deviations live.
-- PlatformIO: interrupted downloads corrupt package manifests; move the whole
-  broken package *out* of `~/.platformio` before re-running (renaming in place
-  still confuses the scanner). Sources must live in `src/`.
+* Wokwi timings are indicative [I]; accuracy on replayed windows is measured [M].
+* The emulator replays real windows and the real Edge forest but does not
+  compute features from simulated sensors; only the Wokwi node does that.
+* The models are weak (§4). The pipeline is correct; the detector is not yet
+  good enough to be relied on by a beekeeper.
+* Energy and cost figures are estimates [E] from datasheets and catalogue prices.
+* The Edge → Fog link always crosses a real MQTT broker; locally it is plain
+  MQTT on `127.0.0.1`, on the server MQTT over TLS with a pinned private CA.
 
-## 6. Compression study (spec §4.3) — 2026-12-02
+## 9. Earlier work (condensed)
 
-| model | acc | F1_macro | model.h | ESP32 est. [I] |
-|---|---|---|---|---|
-| DT depth4 | 0.922 | 0.487 | **2 660 B** | ~1 µs |
-| DT depth6 (baseline) | 0.922 | **0.507** | **6 539 B** | ~1 µs |
-| RF 4×depth4 | 0.922 | 0.487 | 9 206 B | ~2 µs |
-| RF 8×depth6 (current edge) | 0.922 | 0.490 | 42 124 B | ~2 µs |
-| RF 16×depth8 | 0.922 | 0.487 | 186 785 B | ~5 µs |
-| RF 8×depth6, int8 thresholds | 0.922 | 0.490 | 40 818 B | ~2 µs |
-
-Findings: **pruning is the real lever** — a single depth-6 tree matches the
-8-tree forest's quality at 6.5× smaller Flash; int8 threshold rounding only
-shaves 3 % of the C array on trees (it matters for neural nets). Recommendation:
-ship `DT depth6` on the Edge, keep the RF as the cascade's ambiguity detector.
-Table above is the synthetic-era run; the **real Senger compression study is
-done** — `04_Donnees/ia/compression_study.json` [M]: DT depth4 **1 734 B** →
-RF 16×depth8 **357 183 B** (RF 8×depth6, the shipped edge model, 66 974 B
-under the study's `balanced` protocol; the shipped `model.h` is 72 945 B
-under `balanced_subsample` + the votes patch — same family, different recipe).
-On real data the shipped choice stayed **RF 8×depth6**: it is the cascade's
-confidence source (a single tree has no vote share), and the model search
-(§12) found no better family anyway.
-
-## 7. Hive-independent validation (research contribution) — 2026-12-02
-
-`ia/loho_eval.py` compares three validation protocols (RF 8×depth6):
-
-| protocol | acc mean ± std | F1_macro mean ± std | folds |
-|---|---|---|---|
-| random row split (leaky baseline) | 0.935 ± 0 | 0.488 ± 0 | 1 |
-| leave-one-hive-out | 0.933 ± 0.105 | 0.847 ± 0.241 | 14 |
-| leave-one-apiary-out | 0.938 ± 0.031 | 0.596 ± 0.202 | 5 |
-
-On the synthetic set the gap is ~0 — expected: synthetic signatures are
-hive-independent by construction. The harness is the deliverable; the
-leakage gap number must come from Senger (blocked on download).
-**Update 2026-12-05 — done on real data:** `04_Donnees/ia/loho_study.json`
-[M], 55 LOHO folds: row-split 0.850 → **LOHO 0.816 (−3.4 pts)**, LOAO 0.822
-(36 folds) — see §3a for the full leakage verification.
-
-## 8. Robustness tests [M] — 2026-12-02 (`03_Simulation/robustness_test.sh`)
-
-| Test | Result |
-|---|---|
-| Cloud API killed mid-run | 75 rows buffered in fog SQLite spool |
-| Cloud restarted (30 s flush cycle) | 75/75 flushed, **0 lost**, spool empty |
-| 10 s broker outage, 5 emulated hives | **5/5 reconnected**, 149 sent, 0 errors |
-
-First run of Part A had a flawed PID capture (uvicorn never died) — fixed with
-`exec` inside the subshell; the numbers above are from the corrected run.
-
-## 9. Next steps
-
-1. ~~Real Senger data through `prep_dataset.py` + retrain edge/fog models~~ ✅
-   done (§10): `prepared_real/` (505 696 windows), edge/fog models trained,
-   S1/S2/S3(+cascade) benchmarked on real data (§3), leakage verified (§3a).
-2. ~~Compression study~~ ✅ done (§6).
-3. ~~Broker-failure robustness run~~ ✅ done (§8) incl. the
-   `docker stop mosquitto` variant on the own-broker setup (2026-12-14,
-   `03_Simulation/logs/wp4_own_broker_2026-12-14.log`).
-4. ~~Grafana/Node-RED dashboard wiring~~ ✅ done 2026-12-10 (§12): Node-RED flow
-   fixed + generated by compose (auth user, sqlite after normalize), Grafana +
-   InfluxDB provisioned in compose, Fog writes Influx line protocol.
-5. Full report §6 with repetitions, LOHO validation on real data, "Limits of
-   the simulation" box.
-
-## 10. REAL DATA — Kaggle mirror acquired (2026-12-04)
-
-Source: `kagglehub.dataset_download("marionettist/beeobserver-bob-dataset")`
-(9.65 GB folder-structured ZIP, 73 GB uncompressed, 2 097 files). Acquisition
-log + schema findings: `docs/05_data_acquisition.md`.
-
-`ia/prep_dataset.py` refactored to stream file-by-file straight from the ZIP
-(`--zip`; peak RAM = one file) and to handle the real schema:
-`time` timestamp column, `time_dist_event` sign (**negative = before event**),
-timestamp-based nuisance mask from `*.last/*.next` (the `*.dif` columns are NOT
-seconds in the real export), and `event_kind()` routing (died-files' distance
-refers to death → separate collapse-risk label `label_colony`).
-
-### Preparation (events subsets, 191 files ≈ 6.5 GB streamed)
-
-| Stat | Value |
-|---|---|
-| windows (60 min, hop 30) | **505 696** |
-| labels (normal/pre/imminent/post) | 501 621 / 2 769 / 649 / 657 |
-| nuisance-masked | 855 |
-| splits (by hive key) | train 315 307 / val 70 112 / test 120 277 |
-
-### Edge model (real data, class-weighted, NaN→0 policy matching firmware)
-
-| model | acc | F1_macro | model.h |
-|---|---|---|---|
-| DT depth6 baseline | 0.903 | 0.245 | 12.7 KB |
-| RF 8×depth6 (balanced_subsample) | **0.910** | **0.264** | 72.9 KB (votes-patched) |
-
-Notes: NaN features are zeroed before training to match the firmware's
-imputation (the exported C tree cannot replicate sklearn's learned NaN routing).
-Macro-F1 ≈ 0.26 with 0.8 % rare-class windows is the honest real-data baseline;
-improving it (resampling, feature redesign, cascade thresholding) is the tuning
-track. The balanced 300-window `test_data.h` keeps the on-device demo meaningful.
-
-## 11. Edge artifact provenance + Annex F.6 consistency (2026-12-05) [M]
-
-New harness `ia/check_f6_consistency.py --prep 04_Donnees/prepared_real
---edge edge/wokwi --log 03_Simulation/logs/wokwi_replay.log`
-→ `04_Donnees/ia/f6_consistency.json` — **OVERALL: PASS**, no regeneration
-needed.
-
-| Check | Result |
-|---|---|
-| `test_data.h` rows found in the REAL test split | **300/300** (labels 300/300) |
-| PC forest vs exported C model, same 300 inputs (export rule = hard vote) | **100.0 % agreement**, both acc **0.320** |
-| On-device printout vs compiled C model | 0.320 vs 0.320, \|Δ\| = **0.000** (device N=300 = replay set) |
-| sklearn `.predict()` on the same 300 (leaf-probability average) | 0.347, 25/300 decisions differ — **rule gap, not staleness** |
-
-Provenance chain: `model.h` + `test_data.h` were written 2026-12-03 19:58 by
-`ia/make_edge_artifacts.py` in the same run that produced `edge_model.joblib`
-and `metrics_edge.json` (0.910/0.264), and every replay row exists in
-`prepared_real/windows.csv`'s test split — so the artifacts are **real-data,
-current, not synthetic**. The PC and C models are the same forest; they agree
-bit-for-bit once both are evaluated with the aggregation rule micromlgen
-exports (majority vote of the 8 trees). Consequently **no re-export and no
-Wokwi re-run are required** — the flashed device already reports the C-side
-number (0.320 on the class-balanced 300-window replay; the full test split
-under the same rule is 0.883 acc / 0.254 F1 vs 0.910 / 0.264 under sklearn's
-rule — the latter is what `metrics_edge.json` quotes).
-
-Side finding (fixed 2026-12-10, §12): `v.conf` **was** hardcoded to `1.0f` in
-`swarmsense_edge.ino`, so the shipped escalate rule (`cls != 0 && conf < 0.8f`)
-never fired and S4 degraded to S3 on-device. Fixed by exposing the 8 trees'
-votes from `model.h` (`votes_out` parameter, patched in by
-`make_edge_artifacts.py`); firmware confidence is now the winning-vote share
-and escalation fires exactly as benchmarked (7.6 %). The F.6 harness still
-PASSes on the patched model (PC = C = 0.320, 100 % export-rule agreement).
-
-## 12. Code review, fixes & E2E verification (2026-12-10)
-
-Full review of edge/fog/cloud/ia against the spec (E1–E8, F.2/F.6/F.7/F.8) and
-the docs above. Bugs found in shipped code and fixed:
-
-**Edge firmware (`edge/wokwi/swarmsense_edge.ino`)**
-- Real cascade confidence from tree votes (`model.h` `votes_out=0` patch in
-  `ia/make_edge_artifacts.py`) — escalation now actually fires (was hardcoded 1.0).
-- `hour_frac` from NTP when synced else neutral 0.5; telemetry `ts` = epoch-ms
-  when synced else `millis()` (Fog handles both explicitly; previously live
-  messages fed `millis()` to `gmtime()` → bogus hour feature).
-- Telemetry/alerts now carry a per-node `key` (HIVE_ID) — real Edge messages
-  previously had no hive identity, collapsing every hive into one Fog peer group.
-- `computeFeatures`: `t_out`/`h` means now over *valid* readings only (divided
-  by total n before); telemetry guarded against empty ring; unused semaphore removed.
-- TLS gated by `#if MQTT_TLS` (value-checked with safe default 0; was `#ifdef`).
-
-**Fog (`fog/fog/service.py`, compose, Mosquitto, Node-RED, Grafana)**
-- Bundle **imputer is now applied** at runtime (was loaded and discarded — the
-  HGB was trained on median-imputed features but served raw ones).
-- `peer_dev_slope` is now a true peer deviation (was the hive's own slope).
-- Spool stores the **enriched** payload (with `fog_verdict`) — retries after an
-  outage now forward exactly what the live path sent.
-- Mosquitto compose now actually starts: `entrypoint.sh` generates the missing
-  `passwd` file from env (edge25/fog25/nodered25), ACL gained `nodered25`;
-  no secret is committed (`passwd` git-ignored).
-- Node-RED: flow is mounted/generated by compose (custom image with dashboard +
-  sqlite palette), broker uses authenticated `nodered25`, sqlite writes the
-  *normalized* row (was wired raw off `mqtt-in` with an undefined `$payload`),
-  alert text reaches a dashboard template + debug node (Telegram bridge honestly
-  documented as unwired — needs a bot token secret).
-- Grafana/InfluxDB are now provisioned services; the Fog writes line protocol
-  (`measurements`/`verdicts`/`alerts`) when `INFLUX_URL` is set — previously the
-  dashboard JSON queried measurements nothing ever wrote.
-- Optional OTA-sim publisher: `OTA_SAMPLE_MS` env publishes the retained
-  `edge/commande/model` config on connect (claimed in the docstring, absent before).
-
-**Cloud (`cloud/app.py`)**
-- Hive identity: `key` → `hive` → `team` fallback (was `key` or `"?"`).
-- Optional `CLOUD_API_TOKEN` (`X-API-Key` header) on write endpoints — the Fog
-  sends it when configured; unset = open local-simulation mode, documented.
-- `POST /api/drift` validates the model file exists inside `MODEL_DIR`
-  (basename only, no path traversal) and no longer claims to trigger training:
-  it registers the version; retraining remains the ia/ pipeline's job.
-- Payload size cap (64 KB → 413); `ts` type-guarded. `GET /api/model/latest`
-  only serves files physically inside `MODEL_DIR`.
-
-**AI / reproducibility**
-- Pinned `ia/requirements.txt` (pandas 3.1.2 / sklearn 1.10.0): the previously
-  committed joblibs (sklearn 1.9.1) **crash on load** under 1.10 — all artifacts
-  regenerated (`metrics_edge/fog`, `model_fog.joblib`, `edge_model.joblib`,
-  `model.h` 72 945 B, `test_data.h`, compression/LOHO/benchmark studies).
-  Regenerated headline numbers are unchanged within version noise (§3, §10).
-- `ia/edge_model_search.py` → `04_Donnees/ia/edge_model_search.json` [M]:
-  8 candidate RF recipes evaluated on val + test held-out hives. **No variant
-  beats the shipped RF(8, d6, balanced_subsample)** on val macro-F1 (all
-  0.240–0.245; shipped 0.243, test 0.264); stronger class weights and
-  probability re-weighting (optimum = identity on val) also did not help.
-  Minority-class detection on unseen hives is intrinsically hard with these
-  features (balanced accuracy ≈ 0.36) — reported honestly, not tuned away.
-- Removed the stale synthetic-era duplicate `ia/metrics_scenarios.json`; the
-  canonical copy is `04_Donnees/ia/metrics_scenarios.json`.
-
-**E2E suite — `03_Simulation/e2e_test.py`, 16/16 PASS [M] (2026-12-10)**
-Phase A: imputer applied, peer_dev_slope = 45.0 vs own slope 30 (old bug would
-return 30), millis→0.5 hour rule, enriched spool. Phase B: live
-emu→Fog→Cloud with Cloud-down spool and flush recovery (60/60 rows with
-`fog_verdict`), token 401/200. Phase C: own Mosquitto — anonymous rejected,
-edge25 writes `edge/#` but **not** `fog/verdict`, fog25 writes `fog/verdict`.
-Plus: `verify_splits.py` 19/19 PASS and `check_f6_consistency.py` PASS re-run
-on the regenerated artifacts. Firmware: PlatformIO ESP32 build SUCCESS
-(RAM 8.5 %, Flash 45.0 % = 589 369 B [M]) and Wokwi CLI replay of the new ELF
-prints 0.320 (N=300) [M] at 64.1 µs [I] — the build caught one bug in the new
-time code (`&time(nullptr)`), fixed before this run
-(`03_Simulation/logs/wokwi_replay_2026-12-10.log`).
-
-**Docker stack verification (2026-12-10).** `docker compose up -d --build` in
-`fog/` — building/running exposed four more shipped bugs, all fixed:
-(1) Mosquitto could not read its `passwd`/`acl` after dropping privileges
-(entrypoint now chowns them to the `mosquitto` user, 0600/0644);
-(2) Grafana could not mount a single dashboard file inside its read-only
-provisioning mount, and could not read the 0600 dashboard JSON — dashboards
-now live in one `grafana/dashboards/` directory with 0644 files;
-(3) Node-RED used `/root/.node-red` instead of `/data` (empty flows, palette
-invisible) — custom image now runs as `node-red` with `--userDir /data`;
-(4) Node-RED ignored inline broker credentials ("not authorised") — the
-image ships a settings template with `credentialSecret: false` and generates
-`flows_cred.json` from `NODERED_MQTT_PASSWORD` at start.
-Verified live: Node-RED connects authenticated to Mosquitto, the flow stores
-normalized rows in its SQLite `measurements` table (sqlite node in
-`prepared` mode with `msg.params`, table created by the entrypoint; gauge
-node gained the required `format` property), Grafana reports healthy with
-the InfluxDB datasource and the `swarmsense-apiary` dashboard provisioned
-(its `measurements` queries needed quoting for InfluxQL), and the Fog
-container scores telemetry, publishes `fog/verdict`, writes Influx
-line-protocol points and spools to SQLite while the Cloud is down.
-
-**WP4 closure (2026-12-14).** Broker matrix and QoS final policy frozen in
-`docs/01_milestone2_architecture.md` §2–§3 (three brokers by spec option:
-public A for Wokwi-reachable tests, EMQX Cloud TLS B for the Edge live path,
-own Mosquitto C/E for Fog-side auth+ACL proof). New evidence log
-`03_Simulation/logs/wp4_own_broker_2026-12-14.log` [M]: own-broker delivery
-as `edge25` → broker → `fog25` subscriber (75/75, 0 errors), `docker stop`
-of the broker for 8 s mid-test, restart, post-restart recovery 75/75
-(0 errors) — this closes the `docker stop mosquitto` robustness variant.
-No WP4 code changed in this closure (service/cloud/firmware are byte-identical
-to the Dec-10 E2E-verified state); WP4's only remaining *declared* limitation
-is publisher QoS 0, justified per topic in §2 of the architecture doc.
-
-**J3/M3 audit (2026-12-14).** Full re-verification ahead of the 20 Dec J3 gate:
-`verify_splits` 19/19 PASS, Annex F.6 PASS, `e2e_test.py` 16/16 PASS,
-`telegram_e2e_test.py` 9/9 PASS (logs `03_Simulation/logs/*2026-12-14.log`).
-Two gaps found and fixed: (1) the Fog model-pull loop was unwired — now the
-Fog polls `GET /api/model/latest` every `MODEL_POLL_INTERVAL_S` (default 300 s),
-validates the joblib bundle, dedupes by SHA-256 and hot-reloads (proven live:
-`model reloaded from cloud` in both host and container Fog); (2) on Linux,
-`host.docker.internal` did not resolve inside the Fog container (Cloud
-forwarding/pull silently failing) — fixed with
-`extra_hosts: host-gateway`, after which the full stack retest passed
-(status retained, verdicts → PostgreSQL, Influx points, Node-RED rows,
-Grafana). M3 submission PDF + checklist: `docs/milestone3_submission.pdf`,
-`docs/07_m3_submission_checklist.md`.
-
-**PostgreSQL Cloud redesign (2026-12-14).** The Cloud was rebuilt cleanly on
-PostgreSQL (SQLAlchemy models in `cloud/models.py`: `apiaries`, `hives`,
-`measurements` JSONB + extracted topic/score, `telegram_links`, `alert_logs`,
-`model_versions`) — SQLite code, `cloud.db` and the `telegram.env` mechanism
-deleted, no legacy endpoints kept. New Fog→Cloud ingest contract v2
-(`{hive_key, observed_at_ms, topic, fields, fog_verdict}`; Fog, benchmark and
-both shell scripts updated). Verified: `telegram_e2e_test.py` 9/9 (ephemeral
-PG container), main E2E suite 16/16 (Phase B now asserts via PG-backed API —
-61 spooled measurements flushed after outage), and the full
-`cloud/docker-compose.yml` stack (health/ingest/query smoke). Schema/run
-docs: `cloud/README.md`.
+The detailed day-by-day log of 2026-12-02 → 2026-12-14 is in the repository
+history of this file. It covers: first live chain, data acquisition through a
+Kaggle mirror, the leakage verification, the Edge artifact provenance check,
+the code review of 2026-12-10, the broker experiments (public broker, EMQX
+Cloud, Tailscale Funnel) and the PostgreSQL rebuild of the Cloud. Where an
+older number disagrees with this document, this document is right.

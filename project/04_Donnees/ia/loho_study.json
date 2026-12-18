@@ -1,25 +1,26 @@
 {
   "row_split_random": {
-    "accuracy_mean": 0.8500926026800305,
+    "accuracy_mean": 0.82273767195872,
     "accuracy_std": 0.0,
-    "f1_macro_mean": 0.2687671335954813,
+    "f1_macro_mean": 0.25771422021429224,
     "f1_macro_std": 0.0,
     "folds": 1
   },
   "leave_one_hive_out": {
-    "accuracy_mean": 0.8157386792521154,
-    "accuracy_std": 0.19505210113201066,
-    "f1_macro_mean": 0.3668170893672743,
-    "f1_macro_std": 0.27388685837067084,
+    "accuracy_mean": 0.8164325490125006,
+    "accuracy_std": 0.20062096922433345,
+    "f1_macro_mean": 0.3445517051901541,
+    "f1_macro_std": 0.24852271642148277,
     "folds": 55
   },
-  "leave_one_apiary_out": {
-    "accuracy_mean": 0.821628463058347,
-    "accuracy_std": 0.15496214764352015,
-    "f1_macro_mean": 0.3387085673651054,
-    "f1_macro_std": 0.24287999256563753,
-    "folds": 36
+  "leave_one_group_out": {
+    "accuracy_mean": 0.823926740982516,
+    "accuracy_std": 0.16003781786753407,
+    "f1_macro_mean": 0.33861301159304164,
+    "f1_macro_std": 0.24546029685859738,
+    "folds": 36,
+    "grouping": "proxy: 3 consecutive hive keys per group (no apiary metadata)"
   },
-  "drop_row_to_loho_acc": 0.0343539234279151,
-  "drop_row_to_loao_acc": 0.028464139621683482
+  "drop_row_to_loho_acc": 0.0063051229462194325,
+  "drop_row_to_group_acc": -0.0011890690237958967
 }

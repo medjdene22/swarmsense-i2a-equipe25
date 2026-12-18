@@ -1,22 +1,42 @@
 #!/bin/sh
-# SwarmSense fog broker entrypoint (E5: authentication + ACL).
+# SwarmSense broker entrypoint (E5: authentication + ACL, optional TLS).
 #
-# Generates the Mosquitto password file at container start from environment
-# variables, so NO password is committed to the repository (Annex F.2).
-# The *-dev defaults exist only so the local simulation stack starts
-# out-of-the-box; they are throwaway credentials for a broker bound to
-# localhost. Set MOSQUITTO_*_PASSWORD to real secrets before exposing 1883.
+# The password file and the final configuration are generated at container
+# start from environment variables, under /mosquitto/data (a writable volume):
+# no secret is committed and the mounted config directory stays read-only.
+#   MQTT_TLS_ENABLED=1 adds a TLS listener on 8883 using /mosquitto/certs
+#   (ca.crt, server.crt, server.key; see deploy/gen-certs.sh).
+# Everything the daemon reads is handed to the `mosquitto` user: the daemon
+# drops to it at start and must be able to open its own password file and key.
 set -e
-PASS=/mosquitto/config/passwd
-rm -f "$PASS"   # idempotent across container restarts (-c refuses existing files)
-mosquitto_passwd -b -c "$PASS" edge25    "${MOSQUITTO_EDGE_PASSWORD:-edgepass-dev}"
-mosquitto_passwd -b "$PASS"    fog25     "${MOSQUITTO_FOG_PASSWORD:-fogpass-dev}"
-mosquitto_passwd -b "$PASS"    nodered25 "${MOSQUITTO_NODERED_PASSWORD:-noderedpass-dev}"
-# mosquitto drops privileges to its own user before reading the password file
-chown mosquitto:mosquitto "$PASS" && chmod 600 "$PASS"
-# config + ACL contain no secrets but must be readable by that user even if
-# the host checkout has restrictive (0600) file modes
-chmod 644 /mosquitto/config/mosquitto.conf /mosquitto/config/acl
-chown mosquitto:mosquitto /mosquitto/config/mosquitto.conf /mosquitto/config/acl
-echo "[mosquitto] password file generated for edge25/fog25/nodered25 (values from env)"
-exec mosquitto -c /mosquitto/config/mosquitto.conf
+umask 077
+RUN=/mosquitto/data/run
+mkdir -p "$RUN"
+rm -f "$RUN/passwd" "$RUN"/*.crt "$RUN"/*.key "$RUN/acl"
+cp /mosquitto/config/acl "$RUN/acl"                  # private copy: mosquitto refuses a world-readable ACL
+mosquitto_passwd -b -c "$RUN/passwd" edge25    "${MOSQUITTO_EDGE_PASSWORD:?MOSQUITTO_EDGE_PASSWORD is required}"
+mosquitto_passwd -b "$RUN/passwd"    fog25     "${MOSQUITTO_FOG_PASSWORD:?MOSQUITTO_FOG_PASSWORD is required}"
+mosquitto_passwd -b "$RUN/passwd"    nodered25 "${MOSQUITTO_NODERED_PASSWORD:?MOSQUITTO_NODERED_PASSWORD is required}"
+
+{
+  echo "listener 1883"
+  echo "protocol mqtt"
+  echo "allow_anonymous false"
+  echo "password_file $RUN/passwd"
+  echo "acl_file $RUN/acl"
+  if [ "${MQTT_TLS_ENABLED:-0}" = "1" ]; then
+    for f in ca.crt server.crt server.key; do
+      cp "/mosquitto/certs/$f" "$RUN/$f"       # private copy with the right owner
+    done
+    echo "listener 8883"
+    echo "protocol mqtt"
+    echo "cafile $RUN/ca.crt"
+    echo "certfile $RUN/server.crt"
+    echo "keyfile $RUN/server.key"
+    echo "tls_version tlsv1.2"
+  fi
+} > "$RUN/mosquitto.conf"
+chown -R mosquitto:mosquitto "$RUN"
+
+echo "[mosquitto] password file generated for edge25/fog25/nodered25 (values from env); TLS ${MQTT_TLS_ENABLED:-0}"
+exec mosquitto -c "$RUN/mosquitto.conf"

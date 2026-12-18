@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwarmSense Cloud</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #1d2733; --muted: #66788a; --line: #dfe5ea;
+    --accent: #1f5fa8; --ok: #2e9e5b; --warn: #d98f00; --bad: #d64545;
+    --w: #1f5fa8; --t: #e07b39; --to: #7a8a99; --h: #2e9e9e; --s: #8e5bd6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f141a; --card: #171e26; --ink: #e6edf3; --muted: #93a4b5; --line: #26303b; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between;
+           padding: 14px 22px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .brand { font-size: 20px; font-weight: 700; letter-spacing: .2px; }
+  .brand small { color: var(--muted); font-weight: 400; margin-left: 8px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { padding: 4px 11px; border-radius: 999px; font-size: 13px; background: var(--bg);
+          border: 1px solid var(--line); color: var(--muted); }
+  .pill.ok { color: var(--ok); border-color: var(--ok); }
+  .pill.bad { color: var(--bad); border-color: var(--bad); }
+  .pill.warn { color: var(--warn); border-color: var(--warn); }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 22px 60px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .kpi .v { font-size: 28px; font-weight: 700; line-height: 1.1; }
+  .kpi .l { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 17px; }
+  .card-head { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 10px; }
+  .card-head h2 { margin: 0; }
+  select, input, button, textarea { font: inherit; color: var(--ink); }
+  select, input[type=text], input[type=password], input[type=file] { background: var(--bg);
+      border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 6px 13px; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  button.danger { background: transparent; color: var(--bad); border: 1px solid var(--bad); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .muted { color: var(--muted); }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .charts { grid-template-columns: 1fr; } }
+  .chart { border: 1px solid var(--line); border-radius: 10px; padding: 8px 8px 4px; }
+  .chart .t { font-size: 13px; color: var(--muted); padding: 0 6px; }
+  .chart svg { width: 100%; height: 170px; display: block; }
+  .feed { list-style: none; margin: 0; padding: 0; max-height: 560px; overflow: auto; }
+  .feed li { padding: 9px 4px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .feed .when { color: var(--muted); font-size: 12px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; color: #fff; background: var(--bad); }
+  .tag.imminent { background: var(--bad); } .tag.pre-swarm { background: var(--warn); }
+  .tag.post-swarm { background: var(--s); } .tag.swarm { background: var(--bad); }
+  .verdict { font-size: 14px; }
+  .verdict b.alert { color: var(--bad); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  .apiary { border-top: 1px solid var(--line); padding: 10px 0; }
+  code { background: var(--bg); padding: 1px 6px; border-radius: 5px; }
+  .hive-list { margin: 6px 0; }
+  .hive-list li { display: flex; gap: 8px; align-items: center; padding: 2px 0; }
+  .msg { min-height: 20px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🐝 SwarmSense <small>swarm-warning dashboard</small></div>
+  <div class="pills" id="pills"></div>
+</header>
+
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-head">
+        <h2>Hive</h2>
+        <select id="hive"></select>
+        <span class="verdict" id="verdict"></span>
+      </div>
+      <div class="charts" id="charts"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Alerts</h2><span class="muted" id="alerts-note"></span></div>
+      <ul class="feed" id="alerts"></ul>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Administration <span class="muted" style="font-weight:400;font-size:13px">— needs the Cloud API token</span></h2>
+    <div class="row">
+      <input id="token" type="password" placeholder="API token" size="28">
+      <button id="save-token">Save token</button>
+      <span class="msg" id="token-msg"></span>
+    </div>
+
+    <details open>
+      <summary>Apiaries and Telegram links</summary>
+      <div class="row" style="margin:10px 0">
+        <input id="new-apiary" type="text" placeholder="New apiary name">
+        <button id="create-apiary">Create apiary</button>
+        <span class="msg" id="apiary-msg"></span>
+      </div>
+      <div id="apiaries"><p class="muted">Add the token to manage apiaries.</p></div>
+    </details>
+
+    <details>
+      <summary>Fog model registry</summary>
+      <p class="muted" style="margin:10px 0">
+        Publish a model trained by <code>ia/train_fog_model.py</code>. The Fog pulls the newest version
+        within a minute and hot-reloads it.</p>
+      <div class="row">
+        <input id="model-file" type="file" accept=".joblib">
+        <input id="model-version" type="text" placeholder="version (optional, e.g. v3)">
+        <button id="upload-model">Publish model</button>
+        <span class="msg" id="model-msg"></span>
+      </div>
+      <div id="models" style="margin-top:10px"></div>
+    </details>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const token = () => localStorage.getItem('swarm_token') || '';
+const H = () => ({'Content-Type': 'application/json', 'X-API-Key': token()});
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts.body instanceof FormData
+    ? {...opts, headers: {'X-API-Key': token()}}
+    : {...opts, headers: {...H(), ...(opts.headers || {})}});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail ? JSON.stringify(data.detail) : 'HTTP ' + r.status);
+  return data;
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;',
+                                                               '"': '&quot;', "'": '&#39;'}[c]));
+const fmt = (v, d = 2) => v == null ? '–' : Number(v).toFixed(d);
+const ago = t => { const s = (Date.now() - new Date(t).getTime()) / 1000;
+                   return s < 60 ? Math.floor(s) + ' s ago' : s < 3600 ? Math.floor(s / 60) + ' min ago'
+                       : Math.floor(s / 3600) + ' h ago'; };
+const when = t => new Date(t).toLocaleString();
+
+// ---------------------------------------------------------------- status + KPIs
+let lastUpdate = null, threshold = null;      // Fog alert threshold, from the Fog heartbeat
+
+async function refreshOverview() {
+  const o = await api('/api/overview');
+  lastUpdate = Date.now();
+  threshold = o.fog_rule?.threshold ?? o.fog_rule?.threshold_bundled ?? null;
+  $('kpis').innerHTML = [
+    ['Hives', o.hives], ['Apiaries', o.apiaries],
+    ['Measurements (24 h)', o.measurements_24h], ['Alerts (24 h)', o.alerts_24h],
+    ['Model', o.model ? esc(o.model.version) : 'none'],
+  ].map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+
+  const fog = o.fog || {};
+  const pill = (cls, text) => `<span class="pill ${cls}">${text}</span>`;
+  $('pills').innerHTML =
+    (fog.online ? pill('ok', `Fog online · spool ${Number(fog.status?.spool_pending) || 0} · model ${esc(fog.status?.model_sha ?? '?')}${fog.status?.model_version ? ' (' + esc(fog.status.model_version) + ')' : ''}`)
+                : pill('bad', 'Fog offline')) +
+    pill(o.bot.configured ? 'ok' : 'warn', o.bot.configured ? 'Telegram @' + esc(o.bot.bot_username || '?') : 'Telegram off') +
+    (o.drift.flagged.length ? pill('warn', `Drift: ${o.drift.flagged.map(esc).join(', ')}`) : pill('', o.drift.enabled ? 'No drift' : 'Drift monitor off')) +
+    pill('', `updated <span id="upd"></span>`);
+
+  // hive picker: keep the selection
+  const sel = $('hive'), current = sel.value;
+  const hives = (await api('/api/hives')).hives;
+  sel.innerHTML = hives.length
+    ? hives.map(h => `<option value="${esc(h.hive_key)}">${esc(h.label || h.hive_key)}${h.label ? ' (' + esc(h.hive_key) + ')' : ''}</option>`).join('')
+    : '<option value="">no hive yet</option>';
+  if (hives.some(h => h.hive_key === current)) sel.value = current;
+  if (!sel.value && hives.length) sel.value = hives[0].hive_key;
+  const h = hives.find(x => x.hive_key === sel.value);
+  if (h) showVerdict(h.last_verdict);
+  if (sel.value) refreshSeries(sel.value);
+}
+
+function showVerdict(v) {
+  if (!v) { $('verdict').innerHTML = '<span class="muted">no Edge window yet</span>'; return; }
+  $('verdict').innerHTML =
+    `Edge: <b>${Number(v.abnormal) || 0}/${Number(v.n_trees) || 8} trees abnormal</b>${v.escalate ? ' → handed to the Fog' : ''} · ` +
+    `Fog: P(swarm) <b class="${v.fog_alert ? 'alert' : ''}">${fmt(v.fog_score, 3)}</b>` +
+    (threshold != null ? ` <span class="muted">alert at ≥ ${Number(threshold).toFixed(3)}</span>` : '') +
+    (v.fog_alert ? ' <b class="alert">ALERT ' + esc(v.fog_class || '') + '</b>' : ` (${esc(v.fog_class || 'no alert')})`) +
+    ` <span class="muted">${ago(v.observed_at)}</span>`;
+}
+
+// ---------------------------------------------------------------- charts
+function chart(title, unit, series, opts = {}) {
+  const W = 620, Hh = 170, P = {l: 46, r: 14, t: 14, b: 22};
+  const vals = series.flatMap(s => s.points.filter(p => p.v != null).map(p => p.v));
+  const times = series.flatMap(s => s.points.map(p => p.t)).filter(Number.isFinite);
+  let [min, max] = opts.range || (vals.length ? [Math.min(...vals), Math.max(...vals)] : [0, 1]);
+  if (max - min < 1e-9) { min -= 1; max += 1; }
+  const pad = (max - min) * 0.08; min -= pad; max += pad;
+  const t0 = times.length ? Math.min(...times) : 0, t1 = Math.max(times.length ? Math.max(...times) : 1, t0 + 1);
+  const X = t => P.l + (t - t0) / (t1 - t0) * (W - P.l - P.r);
+  const Y = v => Hh - P.b - (v - min) / (max - min) * (Hh - P.t - P.b);
+  let svg = '';
+  for (let i = 0; i <= 3; i++) {
+    const v = min + (max - min) * i / 3, y = Y(v);
+    svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="var(--line)"/>
+            <text x="${P.l - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v.toFixed(opts.dec ?? 1)}</text>`;
+  }
+  svg += `<text x="${P.l}" y="${Hh - 6}" font-size="11" fill="var(--muted)">${times.length ? when(Math.min(...times)) : ''}</text>
+          <text x="${W - P.r}" y="${Hh - 6}" text-anchor="end" font-size="11" fill="var(--muted)">${times.length ? when(Math.max(...times)) : ''}</text>`;
+  (opts.markers || []).forEach(t => {
+    svg += `<line x1="${X(t)}" x2="${X(t)}" y1="${P.t}" y2="${Hh - P.b}" stroke="var(--bad)" stroke-dasharray="3 3"/>`;
+  });
+  if (opts.threshold != null)
+    svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(opts.threshold)}" y2="${Y(opts.threshold)}" stroke="var(--bad)" stroke-dasharray="5 4"/>
+            <text x="${W - P.r}" y="${Y(opts.threshold) - 4}" text-anchor="end" font-size="11" fill="var(--bad)">alert at ${opts.threshold.toFixed(3)}</text>`;
+  series.forEach(s => {
+    let d = '', pen = false, last = null;
+    s.points.forEach(p => {
+      if (p.v == null || !Number.isFinite(p.t)) { pen = false; return; }
+      d += `${pen ? 'L' : 'M'}${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)} `;
+      pen = true; last = p;
+    });
+    svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2"/>`;
+    if (last) svg += `<circle cx="${X(last.t)}" cy="${Y(last.v)}" r="3" fill="${s.color}"/>`;
+  });
+  const legend = series.map(s => `<tspan fill="${s.color}">●</tspan> ${s.name}${series.length > 1 ? ' ' : ''}`).join(' ');
+  return `<div class="chart"><div class="t">${title} (${unit}) · ${legend}</div>
+          <svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${svg}</svg></div>`;
+}
+
+async function refreshSeries(key) {
+  const s = await api(`/api/hives/${encodeURIComponent(key)}/series?limit=400`);
+  const T = x => new Date(x.t).getTime();
+  const sensors = s.sensors.map(x => ({t: T(x), v: x.w}));
+  const alerts = s.verdicts.filter(v => v.fog_alert).map(v => T(v));
+  $('charts').innerHTML =
+    chart('Weight', 'kg', [{name: 'weight', color: 'var(--w)', points: sensors}], {markers: alerts}) +
+    chart('Brood-nest temperature', '°C', [
+      {name: 'centre', color: 'var(--t)', points: s.sensors.map(x => ({t: T(x), v: x.t_center}))},
+      {name: 'outside', color: 'var(--to)', points: s.sensors.map(x => ({t: T(x), v: x.t_o}))}],
+      {markers: alerts}) +
+    chart('Humidity', '%', [{name: 'humidity', color: 'var(--h)', points: s.sensors.map(x => ({t: T(x), v: x.h}))}], {markers: alerts}) +
+    chart('Fog score', 'P(swarm window)', [{name: 'score', color: 'var(--s)', points: s.verdicts.map(v => ({t: T(v), v: v.fog_score}))}],
+      {range: [0, 1], dec: 2, markers: alerts, threshold});
+}
+
+// ---------------------------------------------------------------- alerts
+async function refreshAlerts() {
+  const a = await api('/api/alerts?limit=40');
+  $('alerts-note').textContent = a.alerts.length ? 'newest first' : '';
+  $('alerts').innerHTML = a.alerts.length ? a.alerts.map(x => `
+    <li><span class="tag ${esc(x.cls)}">${esc(x.cls)}</span> <b>${esc(x.hive_key || '?')}</b>${x.apiary ? ' <span class="muted">· ' + esc(x.apiary) + '</span>' : ''}
+        <div>${esc(x.message).replace(/\n/g, ' · ')}</div>
+        <div class="when">${when(x.created_at)} · sent to ${Number(x.recipients) || 0} chat${x.recipients == 1 ? '' : 's'}</div></li>`).join('')
+    : '<li class="muted">No alert so far.</li>';
+}
+
+// ---------------------------------------------------------------- admin
+function tokenOk() { return !!token(); }
+
+async function refreshAdmin() {
+  if (!tokenOk()) return;
+  try {
+    const {apiaries} = await api('/api/apiaries');
+    const full = await Promise.all(apiaries.map(a => api('/api/apiaries/' + a.id)));
+    $('apiaries').innerHTML = full.length ? full.map(a => `
+      <div class="apiary" data-id="${Number(a.id)}">
+        <div class="row"><b>${esc(a.name)}</b> <span class="muted">Telegram link code</span> <code>${esc(a.link_code)}</code>
+          <button class="danger" data-del="${Number(a.id)}">Delete apiary</button></div>
+        <ul class="hive-list">${a.hives.map(h => `<li>${esc(h.label || h.hive_key)} <span class="muted">(${esc(h.hive_key)})</span>
+            <button class="ghost" data-unassign="${Number(a.id)}|${esc(h.hive_key)}">unassign</button></li>`).join('') || '<li class="muted">no hive assigned</li>'}</ul>
+        <div class="row"><input type="text" placeholder="hive key, e.g. hive-001" id="add-${Number(a.id)}">
+          <button data-assign="${Number(a.id)}">Assign hive</button></div>
+        <div class="row" style="margin-top:6px">${a.telegram_links.map(l => `
+          <span class="pill">💬 ${esc(l.username ? '@' + l.username : l.chat_id)}
+            <a href="#" data-unlink="${Number(a.id)}|${Number(l.chat_id)}" title="unlink" style="color:var(--bad);text-decoration:none">✕</a></span>`).join('') || '<span class="muted">no Telegram chat linked</span>'}</div>
+      </div>`).join('') : '<p class="muted">No apiary. Create one, then send <code>/link CODE</code> to the bot.</p>';
+  } catch (e) { $('apiaries').innerHTML = `<p class="muted">Not authorized (${esc(e.message)}). Check the token above.</p>`; return; }
+  try {
+    const {versions} = await api('/api/model/versions');
+    $('models').innerHTML = versions.length ? `<table><tr><th>Version</th><th>File</th><th>Published</th><th>Metrics</th></tr>` +
+      versions.map(v => `<tr><td><b>${esc(v.version)}</b></td><td>${esc(v.file_name)}</td><td>${when(v.created_at)}</td>
+        <td class="muted">${v.metrics?.accuracy ? `acc ${fmt(v.metrics.accuracy, 3)} · F1 ${fmt(v.metrics.f1_macro, 3)}` : esc(v.metrics?.source || 'uploaded')}</td></tr>`).join('') +
+      '</table>' : '<p class="muted">Registry empty.</p>';
+  } catch (e) { $('models').innerHTML = `<p class="muted">Not authorized (${esc(e.message)}).</p>`; }
+}
+
+$('save-token').onclick = () => { localStorage.setItem('swarm_token', $('token').value.trim()); refreshAdmin(); };
+$('token').value = token();
+$('create-apiary').onclick = async () => {
+  try {
+    const a = await api('/api/apiaries', {method: 'POST', body: JSON.stringify({name: $('new-apiary').value})});
+    $('apiary-msg').textContent = `Created "${a.name}" — link code ${a.link_code}`;
+    $('new-apiary').value = ''; refreshAdmin();
+  } catch (e) { $('apiary-msg').textContent = e.message; }
+};
+$('apiaries').onclick = async ev => {
+  const b = ev.target; try {
+    if (b.dataset.assign) {
+      await api(`/api/apiaries/${b.dataset.assign}/hives`, {method: 'POST',
+        body: JSON.stringify({hive_key: $('add-' + b.dataset.assign).value.trim()})});
+    } else if (b.dataset.unassign) {
+      const [id, key] = b.dataset.unassign.split('|');
+      await api(`/api/apiaries/${id}/hives/${encodeURIComponent(key)}`, {method: 'DELETE'});
+    } else if (b.dataset.unlink) {
+      const [id, chat] = b.dataset.unlink.split('|');
+      await api(`/api/apiaries/${id}/telegram/unlink`, {method: 'POST', body: JSON.stringify({chat_id: Number(chat)})});
+    } else if (b.dataset.del) {
+      if (confirm('Delete this apiary? Its hives stay registered.')) await api(`/api/apiaries/${b.dataset.del}`, {method: 'DELETE'});
+    } else return;
+    ev.preventDefault(); refreshAdmin();
+  } catch (e) { $('apiary-msg').textContent = e.message; }
+};
+$('upload-model').onclick = async () => {
+  const file = $('model-file').files[0];
+  if (!file) { $('model-msg').textContent = 'Choose a .joblib file first.'; return; }
+  const fd = new FormData(); fd.append('file', file);
+  if ($('model-version').value.trim()) fd.append('version', $('model-version').value.trim());
+  try {
+    const r = await api('/api/model', {method: 'POST', body: fd});
+    $('model-msg').textContent = `Published ${r.version} (sha ${String(r.sha256).slice(0, 12)}…). The Fog reloads it within a minute.`;
+    refreshAdmin();
+  } catch (e) { $('model-msg').textContent = e.message; }
+};
+
+// ---------------------------------------------------------------- loop
+$('hive').onchange = () => refreshSeries($('hive').value);
+async function tick() {
+  try { await refreshOverview(); await refreshAlerts(); } catch (e) { console.error(e); }
+}
+tick(); refreshAdmin();
+setInterval(tick, 5000);
+setInterval(() => { if (lastUpdate) $('upd') && ($('upd').textContent = Math.round((Date.now() - lastUpdate) / 1000) + ' s ago'); }, 1000);
+</script>
+</body>
+</html>

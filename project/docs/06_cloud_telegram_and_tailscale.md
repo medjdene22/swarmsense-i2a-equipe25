@@ -1,89 +1,74 @@
-# Cloud per-apiary UI + Telegram alerts · Tailscale Funnel demo path (2026-12-14)
+# Cloud dashboard, Telegram alerts and remote access (2026-12-18)
 
-## 1. Per-apiary Cloud UI and Telegram linking
+## 1. Cloud dashboard (`cloud/static/index.html`, served at `/` and `/ui`)
 
-Implemented in `cloud/` (FastAPI + **PostgreSQL** via SQLAlchemy — redesigned
-2026-12-14, Postgres-only, no SQLite/legacy carry-over; schema in
-`cloud/models.py`, details in `cloud/README.md`; stdlib-only Telegram client):
+One HTML file, no build step. The FastAPI app serves it and the read
+endpoints it needs:
 
-- **UI** at `GET /ui` (also `/`): create an apiary → get its **link code** →
-  assign hives (`hive_id`, e.g. `hive-001`) → see linked Telegram chats and
-  recent measurements. If `CLOUD_API_TOKEN` is set, paste it in the UI token
-  field (stored in `localStorage`, sent as `X-API-Key`).
-- **API**: `POST/GET /api/apiaries`, `GET /api/apiaries/{id}`,
-  `POST /api/apiaries/{id}/hives`, `GET /api/apiaries/{id}/telegram`,
-  `POST /api/apiaries/{id}/telegram/unlink`, `GET /api/telegram/status`.
-- **Linking flow**: beekeeper opens the bot (bot username shown in the UI,
-  from `getMe`) and sends **`/link <CODE>`**. A background poller
-  (`getUpdates`, daemon thread, started when a token is configured) binds
-  `chat_id` → apiary in the `telegram_links` table and replies with a
-  confirmation. `/status` lists linked apiaries, `/unlink` removes them.
-- **Alert dispatch**: explicit alert measurements (`class`/`cls` ≠ normal, or
-  an `…/edge/alerts` payload) for a hive assigned to an apiary are pushed to
-  all its linked chats (per-hive+class dedupe, default 120 s; log in
-  `alert_log`). Normal telemetry never dispatches.
-- **Token handling**: `TELEGRAM_BOT_TOKEN` env var (via git-ignored
-  `cloud/.env` for compose — see `cloud/.env.example`). **Never commit the
-  token.** The bot username is resolved live via `getMe`.
-- **Test**: `03_Simulation/telegram_e2e_test.py` — 9/9 PASS against a local
-  stub Telegram API (link → alert → no-spam → unlink), no real traffic needed.
+| Endpoint | Content | Access |
+|---|---|---|
+| `GET /api/overview` | hives, apiaries, measurements and alerts in 24 h, current model version, Fog heartbeat (spool, model hash and version, alert threshold), bot, drift | public |
+| `GET /api/hives` | every hive with its latest Edge/Fog verdict | public |
+| `GET /api/hives/{key}/series` | last N heartbeats and verdicts of one hive | public |
+| `GET /api/alerts` | alert log (newest first) | public |
+| `GET /api/model/versions` | model registry | public |
+| `GET /api/drift` | hives flagged by the drift monitor | public |
+| `POST /api/measurements`, `/api/ping`, `/api/fog/status`, `/api/model`, apiary endpoints | writes | `X-API-Key` |
 
-## 2. Fog interface improvements (2026-12-14)
+The page shows status pills (Fog online/offline with spool and model, Telegram,
+drift), KPI tiles, a hive picker with four charts (weight, brood-nest and
+outside temperature, humidity, Fog score with the alert-threshold line) and
+vertical markers where the Fog alerted, the alert feed, and — once the API
+token is entered — apiaries with hive assignment and Telegram links, and the
+model registry with an upload form. All dynamic text is escaped.
 
-- Retained **`…/fog/status`** every 30 s: `{model, cloud_ok, spool_pending,
-  broker}` — visible in Node-RED (`fog-status` template widget; ACL
-  `nodered25` gained read on `fog/#`) and by any subscriber.
-- Robust paho callbacks (named functions, no fragile `*args` indexing) and
-  safe numeric parsing (`_f()`: nulls/strings/NaN in telemetry no longer
-  crash feature derivation).
+## 2. Model registry and Fog update
 
-## 3. Tailscale Funnel: Wokwi → own Fog demo (EXPERIMENT)
+The bundled Fog model is published as `v1` when the registry is empty at
+start. A new model is published with `POST /api/model` (multipart: `file`,
+optional `version`, optional `metrics` as JSON) from the dashboard or by a
+script. The Fog polls `GET /api/model/latest` every `MODEL_POLL_INTERVAL_S`
+and swaps the bundle atomically when the SHA-256 changes; an artifact that
+fails to load is rejected once and the current model stays. A published file
+is never overwritten: a second upload with the same name gets a suffix.
 
-**Problem:** Wokwi-GUEST cannot reach a broker on the demo PC's localhost.
-**Idea:** expose the local Docker Mosquitto through Tailscale Funnel
-(public `<node>.<tailnet>.ts.net:<port>`), so the simulated ESP32 talks to
-*our* broker (auth+ACL) from anywhere:
+Measured (`03_Simulation/logs/e2e_2026-12-18.log`, B4): a model published as
+`v2` was pulled and reloaded by the Fog; the heartbeat then reports `v2`.
 
-- Raw TCP mode: `tailscale funnel --bg --yes --tcp 8883 localhost:1883`
-- TLS-terminated mode (recommended): `--tls-terminated-tcp 8883 …` —
-  the ESP32 does TLS to the funnel hostname with the funnel cert chain as
-  `MQTT_CA` (fetch with `openssl s_client -showcerts`), Tailscale forwards
-  plaintext to Mosquitto after termination.
+## 3. Telegram bot (`cloud/telegram_bot.py`)
 
-**Status (2026-12-14): SOLVED — Wokwi → own Fog via Funnel works on port 443.**
-Done with the owner's one-time `sudo tailscale set --operator=$USER`, then
-`03_Simulation/tailscale_funnel_test.sh`. Isolation trail (all logs in
-`03_Simulation/logs/wokwi_funnel_*.log`):
+* `/link <CODE>` binds a chat to an apiary (code created in the dashboard),
+  `/status` lists the linked apiaries, `/unlink` removes them.
+* An alert (a message on `…/edge/alerts`, or a Fog verdict with `fog_alert`)
+  for a hive assigned to an apiary is sent to every chat linked to that
+  apiary, at most once per hive per 120 s. Alerts are logged even when nobody
+  is linked. Normal traffic never triggers a message.
+* The poller survives network errors with back-off; alerts are sent from a
+  worker thread so an ingest request never waits on Telegram.
+* The token (`TELEGRAM_BOT_TOKEN`) lives only in the stack's `.env`.
 
-- ✅ Funnel TLS-terminated TCP on **443** → authenticated compose Mosquitto.
-  Host probe via funnel hostname: TLS chain verified (Let's Encrypt YE2 →
-  ISRG Root YE → Root X2, + appended public Root X1), `edge25` publish
-  delivered to a `fog25` subscriber.
-- ❌ First attempts on **8883** failed everywhere (host→edge-IP and
-  Wokwi→edge): that port toward the Tailscale edge is unreachable from
-  Wokwi's gateway and this LAN; **443 works** (host→edge-IP TLS verified).
-- ❌ Raw TCP (no TLS) times out (`rc=-4`): the edge demuxes by TLS SNI, so
-  raw MQTT bytes are never routed — TLS-terminated is required.
-- 🔍 With `setInsecure()` (test build only) the ESP32 **connected** —
-  proving TCP + TLS + SNI routing were all fine and isolating the failure
-  to **certificate validation**: the ESP32 clock starts at the epoch, so
-  the 2026-valid Let's Encrypt cert failed the date check.
-- ✅ **Fix (now in repo firmware):** when `MQTT_TLS`, wait bounded ≤10 s for
-  NTP sync before the comms task connects. Rebuilt repo firmware then
-  connected **with full CA pinning** (`[com] mqtt connected`, broker logged
-  `esp32-equipe25-edge`) — `logs/wokwi_funnel_443_connected.log`.
-- The funnel was **reset and the broker stopped** after the experiment
-  (no public exposure left running); restart anytime with the script
-  (defaults now: TLS-terminated, port 443).
+Measured: `03_Simulation/telegram_e2e_test.py` — 17/17 PASS against a stub
+Bot API (no real Telegram traffic). The deployed server runs the real bot.
 
-**Security (read before enabling):** Funnel makes the port reachable from the
-**public internet**. Only ever funnel the authenticated compose Mosquitto
-(never an anonymous broker), prefer TLS-terminated mode with the
-`edge25` credentials in `config.h`, and stop the exposure after the demo
-with `tailscale funnel reset`. Dev-default passwords must be changed if the
-funnel is left up.
+## 4. Drift monitor (`cloud/drift.py`)
 
-**Broker decision:** the project's canonical broker is our own Mosquitto;
-the Funnel is only the transport that makes it reachable from Wokwi.
-EMQX Cloud TLS remains the fallback demo path (F.4-B, §3 of
-`docs/01_milestone2_architecture.md`).
+Each incoming window is compared with the training reference
+(`cloud/models/reference_stats.json`, written by `ia/train_fog_model.py`):
+a feature more than 2 standard deviations from its training mean counts as a
+deviation; a hive is flagged after 24 consecutive deviating windows.
+`GET /api/drift` lists the flags; a flag is the signal to retrain and publish
+a new model (§2).
+
+## 5. Remote access
+
+The stack is deployed on the project server behind forwarded ports
+(`deploy/README.md`): the dashboard on 9484, Grafana on 9131, the Node-RED
+dashboard on 9437, MQTT over TLS on 9521 with a pinned private CA.
+
+Before the server was available, the Tailscale Funnel experiment of
+2026-12-14 solved the same reachability problem (the Wokwi node cannot reach a
+broker on a developer machine's localhost): a TLS-terminated tunnel on port
+443, CA pinning, and a firmware fix — the ESP32 clock starts at the epoch, so
+the firmware waits for NTP before TLS, otherwise certificate dates fail.
+`03_Simulation/tailscale_funnel_test.sh` keeps that path as a fallback; the
+logs of the experiment are `03_Simulation/logs/wokwi_funnel_*.log`.

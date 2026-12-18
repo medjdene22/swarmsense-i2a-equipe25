@@ -10,6 +10,7 @@ embedded full-width, everything is rendered by WeasyPrint.
 """
 import argparse
 import os
+import re
 
 import markdown
 from weasyprint import HTML
@@ -30,6 +31,27 @@ img, svg { max-width: 100%; }
 figure img { border: 1px solid #e0e0e0; }
 """
 
+ITEM = re.compile(r"\s*([-*+]|\d+\.[)])\s")
+FENCE = re.compile(r"\s*(```|~~~)")
+
+
+def separate_run_in_lists(text):
+    """python-markdown only starts a list after a blank line. A list written
+    directly under a paragraph would be rendered as plain text ("run-in"
+    bullets), so a blank line is inserted above it. Code fences are left
+    untouched."""
+    out, prev, in_fence = [], None, False
+    for line in text.splitlines():
+        if FENCE.match(line):
+            in_fence = not in_fence
+        elif not in_fence and ITEM.match(line) and prev is not None:
+            follows_text = prev.strip() and not ITEM.match(prev) and not prev.lstrip().startswith((">", "|", "#"))
+            if follows_text and not (line.startswith(("    ", "\t"))):
+                out.append("")
+        out.append(line)
+        prev = line
+    return "\n".join(out)
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -40,10 +62,13 @@ def main():
 
     body = []
     for md_path in args.inputs:
-        text = open(md_path).read()
-        body.append(markdown.markdown(text, extensions=["tables", "fenced_code"]))
+        with open(md_path, encoding="utf-8") as f:
+            text = f.read()
+        body.append(markdown.markdown(separate_run_in_lists(text),
+                                      extensions=["tables", "fenced_code"]))
     for svg_path in args.svg:
-        svg = open(svg_path).read()
+        with open(svg_path, encoding="utf-8") as f:
+            svg = f.read()
         body.append(f'<figure>{svg}<figcaption>{os.path.basename(svg_path)}'
                     f'</figcaption></figure>')
 

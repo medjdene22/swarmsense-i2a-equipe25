@@ -1,0 +1,22 @@
+# SwarmSense Cloud / Telegram end-to-end test (stub Bot API, no real Telegram traffic)
+# date: 2026-12-18 22:21:16 UTC
+# host: imad-HP-EliteBook-840-G5 (3.14.4)
+[PASS] T0 cloud starts
+[PASS] T0 write without token -> 401 — status=401
+[PASS] T1 bot status configured + username — {'configured': True, 'bot_username': 'SwarmSense_Bot'}
+[PASS] T1 dashboard served at /ui and /
+[PASS] T1 overview is public and reports the bot and model v1 — {'server_time': '2026-12-18T22:21:20.729753+00:00', 'hives': 0, 'apiaries': 0, 'measurements_24h': 0, 'alerts_24h': 0, 'model': {'version': 'v1', 'file_name': 'model_fog.joblib', 'created_at': '2026-1
+[PASS] T2 create apiary — {'id': 1, 'name': 'Apiary Nord', 'link_code': '4106E005'}
+[PASS] T2 assign hive-001
+[PASS] T2 assign hive-002
+[PASS] T3 /link bound chat 424242
+[PASS] T4 Edge alert message dispatched to the linked chat — [{'chat_id': 424242, 'text': "Linked to apiary 'Apiary Nord'. SwarmSense alerts for its hives will arrive here."}, {'chat_id': 424242, 'text': 'SwarmSense ALERT
+[PASS] T5 Fog alert (verdict with fog_alert) dispatched — ormal'}, {'chat_id': 424242, 'text': 'SwarmSense ALERT\nApiary: Apiary Nord\nHive: hive-002\nFog model: P(swarm window) = 0.91; Edge: 3/8 trees vote abnormal'}]
+[PASS] T6 normal window sends nothing
+[PASS] T6 alert log is public and lists both alerts — {'alerts': [{'id': 2, 'created_at': '2026-12-18T22:21:21.872108+00:00', 'cls': 'imminent', 'message': 'SwarmSense ALERT\nApiary: Apiary Nord\nHive: hive-002\nFog model: P(swarm window) = 0.91; Edge: 3
+[PASS] T6 /unlink removed link
+[PASS] T7 hive list carries the latest verdict (fog_score, fog_alert) — {'observed_at': '2023-11-14T22:14:20+00:00', 'cls': 0, 'abnormal': 1, 'n_trees': 8, 'escalate': False, 'fog_cls': 0, 'fog_class': 'normal', 'fog_score': 0.05, 'fog_alert': False}
+[PASS] T7 series endpoint + model registry (1 version)
+[PASS] T7 drift monitor enabled with the training reference — {'enabled': True, 'window': 24, 'z_limit': 2.0, 'hives': [{'hive_key': 'hive-002', 'flagged': False, 'consecutive_window
+
+=== 17/17 checks PASS ===

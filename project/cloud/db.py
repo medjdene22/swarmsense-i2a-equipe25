@@ -14,9 +14,9 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "")
 
 if not DATABASE_URL:
     raise RuntimeError(
-        "DATABASE_URL is not set. Start Postgres + Cloud via "
-        "'docker compose -f cloud/docker-compose.yml up' or point DATABASE_URL "
-        "at a PostgreSQL instance (see cloud/README.md).")
+        "DATABASE_URL is not set. Start the stack with 'docker compose up -d' "
+        "in project/ (PostgreSQL + Cloud), or point DATABASE_URL at a PostgreSQL "
+        "instance (see cloud/README.md).")
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, future=True)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False, future=True)

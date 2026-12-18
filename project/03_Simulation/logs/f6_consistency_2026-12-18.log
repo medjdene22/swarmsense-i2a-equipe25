@@ -1,0 +1,24 @@
+test_data.h: NS=300 NF=8  label counts {np.int64(0): np.int64(75), np.int64(1): np.int64(75), np.int64(2): np.int64(75), np.int64(3): np.int64(75)}
+
+ANNEX F.6 CONSISTENCY CHECK
+  replay windows N=300 · labels ['normal', 'pre-swarm', 'imminent', 'post-swarm']
+
+[1] provenance (test_data.h -> prepared_real test split)
+    rows found in REAL test split : 300/300
+    labels match                  : 300/300
+    -> PASS   (artifacts generated from the real Senger data)
+
+[2] PC sklearn forest vs exported C model (same 300 inputs)
+    C  accuracy [M]                    : 0.323
+    PC accuracy, same export rule [M]  : 0.323
+    agreement (export rule) [M]        : 100.0% (0 window(s) differ)
+    PC accuracy, sklearn .predict() [M]: 0.347
+    agreement vs sklearn .predict()    : 92.0% (24 window(s) differ)  <- rule gap (hard vote vs leaf-probability average), NOT staleness
+    -> PASS   (tolerance: >= 99% under the export rule)
+
+[3] on-device printout (wokwi_replay_2026-12-18.log)
+    device accuracy [M]               : 0.323 (N=300)
+    |device - C| = 0.000 · |device - PC(rule)| = 0.000 · |device - PC(sklearn predict)| = 0.024
+    -> PASS   (tolerance: <= 0.01 vs C)
+
+OVERALL: PASS

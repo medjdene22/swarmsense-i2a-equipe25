@@ -1,9 +1,11 @@
 #!/bin/bash
-# SwarmSense - Tailscale Funnel experiment: Wokwi-reachable own Fog broker.
+# SwarmSense - Tailscale Funnel: Wokwi-reachable own Fog broker (fallback path).
 #
 # Why: Wokwi-GUEST cannot reach a broker on this PC (localhost). Funnel exposes
 # the local Docker Mosquitto on a public <node>.<tailnet>.ts.net TCP endpoint,
 # so the simulated ESP32 can talk to OUR broker (auth+ACL) instead of a public one.
+# The primary broker is the deployed server (deploy/deploy.sh, MQTT on public
+# port 9521); this script is the alternative when that host is not available.
 #
 # ONE-TIME (interactive, needs your password):
 #   sudo tailscale set --operator=$USER
@@ -16,7 +18,7 @@
 # only ever exposes the AUTHENTICATED compose Mosquitto (edge25/fog25), never an
 # anonymous broker. Stop it after the demo:  tailscale funnel reset
 set -u
-cd "$(dirname "$0")/../fog" || exit 1
+cd "$(dirname "$0")/.." || exit 1                   # project/: the one compose file
 MODE="${MODE:-tls-terminated}"
 # 443 proven 2026-12-14 (Wokwi ESP32 + CA pinning + NTP-wait connects);
 # 8883 to the funnel edge was unreachable from Wokwi and this LAN.
@@ -30,12 +32,15 @@ echo "== start own Mosquitto (auth+ACL) =="
 docker compose up -d mosquitto || exit 1
 sleep 3
 
-echo "== enable Funnel ($MODE) :$FUNNEL_PORT -> localhost:1883 =="
+LOCAL_PORT="$(grep -E '^MQTT_LOCAL_PORT=' .env 2>/dev/null | cut -d= -f2- | tr -d '\r')"
+LOCAL_PORT="${LOCAL_PORT:-1885}"                    # compose default: plain MQTT on 127.0.0.1
+
+echo "== enable Funnel ($MODE) :$FUNNEL_PORT -> localhost:$LOCAL_PORT =="
 if [ "$MODE" = "raw" ]; then
-  tailscale funnel --bg --yes --tcp "$FUNNEL_PORT" localhost:1883 || {
+  tailscale funnel --bg --yes --tcp "$FUNNEL_PORT" "localhost:$LOCAL_PORT" || {
     echo "Funnel failed. One-time fix: sudo tailscale set --operator=\$USER"; exit 1; }
 else
-  tailscale funnel --bg --yes --tls-terminated-tcp "$FUNNEL_PORT" localhost:1883 || {
+  tailscale funnel --bg --yes --tls-terminated-tcp "$FUNNEL_PORT" "localhost:$LOCAL_PORT" || {
     echo "Funnel failed. One-time fix: sudo tailscale set --operator=\$USER"; exit 1; }
 fi
 tailscale funnel status

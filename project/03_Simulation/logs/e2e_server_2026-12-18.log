@@ -1,0 +1,31 @@
+# SwarmSense end-to-end test
+# date:    2026-12-18 22:25:38 UTC
+# host:    imad-HP-EliteBook-840-G5 (3.14.4, docker)
+# build:   branch m3-hardening @ 5ee3146 J3/M3 audit: wire Fog model-pull loop, fix host.docker.internal on Linux, fresh verification + M3 PDF
+# model:   Fog sha256 5ae877a1d446..., threshold P(swarm) >= 0.8262625126635929
+#          Edge alert >= 8/8, escalate >= 4/8
+# mode:    remote http://ssh.alpha.openscaler.net:9484 via ssh.alpha.openscaler.net
+[PASS] A A1 bundle imputer loaded — imputer applied in Scorer.score
+[PASS] A A1 window scored (fog_cls, fog_score, fog_alert) — cls=pre-swarm P(swarm)=0.9757 alert=True
+[PASS] A A2 features pass through verbatim, null stays NaN — h=nan
+[PASS] A A2 window with a missing feature still scored (imputer path) — P(swarm)=0.6646
+[PASS] A A3 peer deviation = own - median of the OTHER hives — peer_dev_w=1.78 (expect 1.78)
+[PASS] A A3 a hive alone has no peer deviation
+[PASS] A A3 peers older than 30 minutes are forgotten
+[PASS] A A4 telemetry is forwarded but not scored — published=['m2i2a/equipe25/fog/verdict']
+[PASS] A A4 verdict is scored and spooled with its fog_verdict — {'ts': 1700000060000, 'key': 'hive-A', 'edge_cls': 0, 'escalated': True, 'fog_cls': 1, 'fog_class': 'pre-swarm', 'fog_sc
+[PASS] A A5 spool is bounded (oldest dropped) and drains — dropped=3 pending=2
+[PASS] B B0 cloud starts
+[PASS] B B0 no token -> 401 when CLOUD_API_TOKEN set — status=401
+[PASS] B B0 correct token -> 200 — status=200
+[PASS] B B0 the run's hives are visible in the Cloud — hive key prefix: e2e292869-hive-
+[PASS] B B1 emulator ran clean (real Senger windows, Edge vote rule) — sent=359 alerts=89 errors=0
+[PASS] B B1 Fog verdicts flowed back to the emulator — verdicts=359 / sent=359
+[PASS] B B2 measurements landed in the Cloud with their fog_verdict — verdicts stored=359 / sent=359
+[PASS] B B0 model published to the registry — status=200 version=v4
+[PASS] B B1 Fog pulled the new model and hot-reloaded it (model_version=v4) — waited up to 150s
+[PASS] B B3 trained model published again; the Fog runs it (model_version=v5)
+[PASS] B B5 Fog heartbeat reaches the Cloud — spool_pending=0
+[SKIP] C C* broker ACL — remote broker: ACL is checked by the local run of this suite
+
+=== 22/22 checks PASS ===

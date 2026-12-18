@@ -1,4 +1,4 @@
-[fog] starting, broker=ue212e8e.ala.eu-central-1.emqxsl.com:8883, cloud=http://localhost:8000, model=yes
+[fog] starting, broker=<emqx-host>:8883, cloud=http://localhost:8000, model=yes
 [fog] subscribe result: (<MQTTErrorCode.MQTT_ERR_SUCCESS: 0>, 1)
 [fog] subscribed m2i2a/equipe07/edge/# -> http://localhost:8000
 TRACE on_connect Success

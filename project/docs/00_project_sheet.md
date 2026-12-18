@@ -37,8 +37,8 @@ signals into warnings with different horizons:
 - **Fog** (Docker gateway): multi-hive fusion, **peer-relative anomaly
   detection** (a hive deviating from its apiary neighbours under the same
   weather is suspicious — confounders cancel), 2–5 day warnings, offline buffer.
-- **Cloud** (FastAPI): retraining, model versioning, drift detection (load-cell
-  drift recalibrated from stable night-time weight), apiary dashboard.
+- **Cloud** (FastAPI + PostgreSQL): apiary dashboard, Telegram alerts, model
+  registry (the Fog pulls new models), drift monitor on the input features.
 
 Innovation points: hive-independent validation (leave-one-hive-out — a gap
 flagged in the literature), brood-nest thermal profile (5 probes: centre-margin
@@ -88,5 +88,5 @@ E7 AI per layer + S1/S2/S3 comparison · E8 reproducible simulation.
 |---|---|
 | Swarm events rare (class imbalance) | balanced replay set, macro-F1 reported, pre/imminent windows from event subsets |
 | Simulation timing unreliable | label [I] in report, method stated (Annex F.7) |
-| Public broker flaky | own Mosquitto via Docker/tunnel for the demo + ACL/TLS evidence |
+| Public broker flaky | own Mosquitto deployed on the project server (accounts, ACL, TLS) + ACL/TLS evidence |
 | Zenodo download blocked | retry loop; schema-ready pipeline; synthetic fallback declared |
