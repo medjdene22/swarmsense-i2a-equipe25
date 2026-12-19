@@ -40,7 +40,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "kg"
+          "unit": "kg",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0.08,
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -108,7 +116,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "celsius"
+          "unit": "celsius",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0.08,
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -232,6 +248,14 @@
                 "value": null
               }
             ]
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0.08,
+            "showPoints": "never",
+            "spanNulls": true
           }
         },
         "overrides": []
@@ -389,7 +413,19 @@
           "alias": "$measurement.$col.$tag_hive",
           "resultFormat": "time_series"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 0.08,
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      }
     },
     {
       "id": 5,
