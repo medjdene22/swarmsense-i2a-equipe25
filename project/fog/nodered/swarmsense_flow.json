@@ -20,14 +20,18 @@
         "rh": 0,
         "x": 130,
         "y": 140,
-        "wires": [["route"]]
+        "wires": [
+            [
+                "route"
+            ]
+        ]
     },
     {
         "id": "route",
         "type": "function",
         "z": "swarmsense-flow",
         "name": "route by message kind",
-        "func": "const d = msg.payload || {};\nconst now = Date.now();\nconst kind = (msg.topic || '').split('/').pop();\nconst ts = (typeof d.ts === 'number' && d.ts >= 946684800000) ? d.ts : now;\nconst ti = Array.isArray(d.t_i) && d.t_i.length >= 5 ? d.t_i : null;\nconst row = {\n    ts, hive: d.key || d.hive || d.team || '?', kind,\n    t_center: ti ? ti[2] : null,\n    grad: ti && [ti[0], ti[2], ti[4]].every(v => typeof v === 'number') ? ti[2] - 0.5 * (ti[0] + ti[4]) : null,\n    weight: typeof d.w === 'number' ? d.w : null,\n    humidity: typeof d.h === 'number' ? d.h : null,\n    cls: d.cls ?? d.class ?? null,\n    abnormal: d.abnormal ?? null,\n    escalate: d.escalate ?? null,\n};\n// outputs: 1 charts, 2 sqlite, 3 text lines\nconst sql = { topic: 'sqlite-insert', params: { $ts: row.ts, $hive: row.hive, $payload: JSON.stringify({ ...row, raw: d }) } };\nif (kind === 'sensors') {\n    const gauge = { payload: row.weight };\n    const chart = { payload: { series: ['centre temp', 'centre-margin gradient'], data: [[row.t_center], [row.grad]], labels: [new Date(row.ts).toISOString()] } };\n    return [[gauge, chart], sql, null];\n}\nif (kind === 'alerts') {\n    return [null, sql, { payload: 'ALERT ' + row.cls + ' — hive ' + row.hive + ': ' + (d.explain || 'see dashboard') }];\n}\nif (kind === 'verdict') {\n    return [null, sql, { payload: 'hive ' + row.hive + ': Edge ' + row.abnormal + '/' + d.n_trees + ' trees abnormal' + (row.escalate ? ' → handed to the Fog' : '') }];\n}\nreturn [null, sql, null];",
+        "func": "const d = msg.payload || {};\nconst now = Date.now();\nconst kind = (msg.topic || '').split('/').pop();\nconst ts = (typeof d.ts === 'number' && d.ts >= 946684800000) ? d.ts : now;\nconst ti = Array.isArray(d.t_i) && d.t_i.length >= 5 ? d.t_i : null;\nconst row = {\n    ts, hive: d.key || d.hive || d.team || '?', kind,\n    t_center: ti ? ti[2] : null,\n    grad: ti && [ti[0], ti[2], ti[4]].every(v => typeof v === 'number') ? ti[2] - 0.5 * (ti[0] + ti[4]) : null,\n    weight: typeof d.w === 'number' ? d.w : null,\n    humidity: typeof d.h === 'number' ? d.h : null,\n    cls: d.cls ?? d.class ?? null,\n    abnormal: d.abnormal ?? null,\n    escalate: d.escalate ?? null,\n};\n// outputs: 1 charts, 2 sqlite, 3 text lines\nconst sql = { topic: 'sqlite-insert', params: { $ts: row.ts, $hive: row.hive, $payload: JSON.stringify({ ...row, raw: d }) } };\nif (kind === 'sensors') {\n    const gauge = { payload: row.weight };\n    const chart = { payload: { series: ['centre temp', 'centre-margin gradient'], data: [[row.t_center], [row.grad]], labels: [new Date(row.ts).toISOString()] } };\n    return [[gauge, chart], sql, null];\n}\nif (kind === 'alerts') {\n    return [null, sql, { payload: 'ALERT ' + row.cls + ' \u2014 hive ' + row.hive + ': ' + (d.explain || 'see dashboard') }];\n}\nif (kind === 'verdict') {\n    return [null, sql, { payload: 'hive ' + row.hive + ': Edge ' + row.abnormal + '/' + d.n_trees + ' trees abnormal' + (row.escalate ? ' \u2192 handed to the Fog' : '') }];\n}\nreturn [null, sql, null];",
         "outputs": 3,
         "noerr": 0,
         "initialize": "",
@@ -35,7 +39,18 @@
         "libs": [],
         "x": 400,
         "y": 140,
-        "wires": [["dash-gauge-w", "dash-chart-t"], ["store-sqlite"], ["event-template"]]
+        "wires": [
+            [
+                "dash-gauge-w",
+                "dash-chart-t"
+            ],
+            [
+                "store-sqlite"
+            ],
+            [
+                "event-template"
+            ]
+        ]
     },
     {
         "id": "store-sqlite",
@@ -47,7 +62,9 @@
         "name": "fog SQLite copy",
         "x": 660,
         "y": 220,
-        "wires": [[]]
+        "wires": [
+            []
+        ]
     },
     {
         "id": "dash-gauge-w",
@@ -64,7 +81,11 @@
         "format": "{{value}}",
         "min": 0,
         "max": 60,
-        "colors": ["#ca3838", "#e6e600", "#2ca02c"],
+        "colors": [
+            "#ca3838",
+            "#e6e600",
+            "#2ca02c"
+        ],
         "seg1": "25",
         "seg2": "45",
         "diff": false,
@@ -87,7 +108,10 @@
         "interpolate": "linear",
         "x": 950,
         "y": 180,
-        "wires": [[], []]
+        "wires": [
+            [],
+            []
+        ]
     },
     {
         "id": "event-template",
@@ -105,7 +129,9 @@
         "templateScope": "local",
         "x": 930,
         "y": 300,
-        "wires": [[]]
+        "wires": [
+            []
+        ]
     },
     {
         "id": "mqtt-in-status",
@@ -118,18 +144,26 @@
         "broker": "mosquitto-local",
         "x": 150,
         "y": 420,
-        "wires": [["format-status"]]
+        "wires": [
+            [
+                "format-status"
+            ]
+        ]
     },
     {
         "id": "format-status",
         "type": "function",
         "z": "swarmsense-flow",
         "name": "format fog status",
-        "func": "const d = msg.payload || {};\nmsg.payload = 'Fog: ' + (d.cloud_ok ? 'cloud OK' : 'cloud unreachable, ' + d.spool_pending + ' message(s) spooled')\n    + ' · model ' + (d.model_sha || '?') + (d.model_version ? ' (' + d.model_version + ')' : '')\n    + ' from ' + (d.model_source || '?') + ' · up ' + Math.round((d.uptime_s || 0) / 60) + ' min';\nreturn msg;",
+        "func": "const d = msg.payload || {};\nmsg.payload = 'Fog: ' + (d.cloud_ok ? 'cloud OK' : 'cloud unreachable, ' + d.spool_pending + ' message(s) spooled')\n    + ' \u00b7 model ' + (d.model_sha || '?') + (d.model_version ? ' (' + d.model_version + ')' : '')\n    + ' from ' + (d.model_source || '?') + ' \u00b7 up ' + Math.round((d.uptime_s || 0) / 60) + ' min';\nreturn msg;",
         "outputs": 1,
         "x": 410,
         "y": 420,
-        "wires": [["fog-status-template"]]
+        "wires": [
+            [
+                "fog-status-template"
+            ]
+        ]
     },
     {
         "id": "fog-status-template",
@@ -147,7 +181,9 @@
         "templateScope": "local",
         "x": 670,
         "y": 420,
-        "wires": [[]]
+        "wires": [
+            []
+        ]
     },
     {
         "id": "mosquitto-local",
@@ -179,7 +215,8 @@
         "name": "SwarmSense",
         "tab": "ui-tab-swarm",
         "order": 1,
-        "disp": true
+        "disp": true,
+        "width": 12
     },
     {
         "id": "ui-tab-swarm",
