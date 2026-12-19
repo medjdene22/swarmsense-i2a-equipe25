@@ -83,14 +83,15 @@ The `--remote` runs need `deploy/target.env` (git-ignored; holds
 | `logs/e2e_server_2026-12-18.log` | 22/22 (21 PASS, phase C skipped) against the deployed server: token, live chain, model hot-reload, Fog heartbeat |
 | `logs/telegram_e2e_2026-12-18.log` | 17/17 PASS |
 | `logs/robustness_2026-12-18.log` | 6/6 — Cloud stopped: 403 rows spooled, all 403 delivered after the restart. Broker stopped 12 s mid-run: 6 emulated nodes reconnected, 249 windows published, 182 publishes refused. Fog scored 179/179 afterwards |
-| `logs/server_tls_2026-12-18.log` | 6/6 against the deployed broker: TLS handshake verified with the pinned private CA; broker ACL 4/4 (anonymous refused, `edge25` publishes `edge/#` but not `fog/verdict`, `fog25` publishes `fog/verdict`); plain MQTT port 1883 not reachable from outside |
+| `logs/server_tls_2026-12-19.log` | 6/6 against the deployed broker: TLS handshake verified with the pinned private CA; broker ACL 4/4 (anonymous refused, `edge25` publishes `edge/#` but not `fog/verdict`, `fog25` publishes `fog/verdict`); plain MQTT port 1885 not reachable from outside |
+| `logs/robustness_server_2026-12-19.log` | 6/6 against the deployed server (`--remote`): Cloud stopped → 403 rows spooled, all 403 delivered; broker stopped 12 s → 251 windows published, 180 refused, 6 nodes reconnected; Fog scored 179/179 after |
+| `logs/esp32_live_2026-12-19.log` | Wokwi ESP32 (live) → TLS to the deployed broker: Wi-Fi + MQTT connected, retained OTA applied (`sample_ms=100`), `edge/sensors` published and seen by the capture client; no 60-sample verdict within Wokwi's 5-minute free session cap at simulated sensor pacing |
 | `logs/verify_splits_2026-12-19.log` | 18/18 checks PASS (19 PASS lines with the OVERALL line) |
 | `logs/wokwi_replay_2026-12-19.log`, `logs/f6_consistency_2026-12-19.log` | Annex F.6: PC forest and exported C code agree on 100 % of the 300 replay windows; on-device (Wokwi) accuracy 0.323 (N=300) equals both; 34.2 µs per inference on the simulator [I] |
 
-Server re-tests attempted on 2026-12-19 (TLS test, remote outage test,
-ESP32 live capture) could not run: `ssh.alpha.openscaler.net` was
-unreachable (connect timeout on ports 9521/9484). The 2026-12-18 server
-logs above stand for the unchanged build; re-run when the server is back.
+The deployed server was unreachable on the morning of 2026-12-19 (connect
+timeout) and back by midday; the server tests above are the successful
+re-runs of that day.
 
 Firmware build sizes (PlatformIO; replay re-verified 2026-12-19): replay RAM 8.5 % (27,856 B),
 Flash 44.8 % (587,749 B); live RAM 17.0 % (55,748 B), Flash 83.2 %

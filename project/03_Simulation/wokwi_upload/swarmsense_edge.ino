@@ -194,10 +194,11 @@ void taskAcq(void*) {
     s.t_out = s.h = s.w = NAN;
     s.ts_ms = millis();
 
+    ds.requestTemperatures();         // one broadcast conversion for all probes;
+                                      // the first read waits for it (setWaitForConversion)
     for (uint8_t i = 0; i < min(dsCount, (uint8_t)5); i++)
       s.t[i] = ds.getTempC(dsAddr[i]);
     if (dsCount >= 6) s.t_out = ds.getTempC(dsAddr[5]);   // 6th probe = outside
-    ds.requestTemperatures();         // start next conversion
 
     s.h = dht.readHumidity();
     float raw = scale.get_units(1);

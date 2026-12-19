@@ -38,8 +38,10 @@ def render(host, port, user, password, ca_pem, replay_mode=0):
         f'#define MQTT_PASSWORD  "{password}"\n'
         f'#define MQTT_CA        "{c_string(ca_pem)}'
     )
-    start = text.index('#define MQTT_HOST')
-    end = text.index('#define MQTT_CLIENT_ID')
+    # line-start anchors: the template's comment block also contains
+    # "// #define MQTT_HOST ..." examples, which must not be spliced
+    start = re.search(r"(?m)^#define MQTT_HOST\s", text).start()
+    end = re.search(r"(?m)^#define MQTT_CLIENT_ID\s", text).start()
     text = text[:start] + block + "\n" + text[end:]
     return re.sub(r"#define REPLAY_MODE \d", f"#define REPLAY_MODE {replay_mode}", text)
 

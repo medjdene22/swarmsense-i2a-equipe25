@@ -47,7 +47,11 @@ def main():
     def on_connect(client, userdata, flags, reason_code, properties):
         with lock:
             n["connected"] = True
-            n["rc"] = int(reason_code) if reason_code is not None else 0
+            rc = getattr(reason_code, "value", reason_code)  # paho 2.x: ReasonCode, not int-able
+            try:
+                n["rc"] = int(rc)
+            except (TypeError, ValueError):
+                n["rc"] = str(rc)
         client.subscribe(f"{args.prefix}/#")
 
     def on_message(client, userdata, msg):

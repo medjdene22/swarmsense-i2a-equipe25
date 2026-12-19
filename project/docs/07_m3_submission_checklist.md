@@ -1,10 +1,10 @@
 # Milestone 3 (J3) submission checklist — due Sunday 20 December 2026
 
 J3 = WP4 (communication / broker / security) + WP5 (storage / dashboard) +
-WP6 (AI pipeline). Evidence was produced on 2026-12-18 and the local suite
-was re-run on 2026-12-19; logs are in `project/03_Simulation/logs/` with
-their dates in their names. Server re-tests of 2026-12-19 could not run
-(the deployed server was unreachable) — see "Not done yet" below.
+WP6 (AI pipeline). Evidence was produced on 2026-12-18 and re-run on
+2026-12-19 (local suite and server tests; the server was unreachable that
+morning and back by midday); logs are in `project/03_Simulation/logs/`
+with their dates in their names.
 
 ## What to send
 
@@ -29,7 +29,7 @@ their dates in their names. Server re-tests of 2026-12-19 could not run
 - **WP4** broker and security: own Mosquitto with accounts, topic ACL and TLS
   (private CA). From the Internet: `server_tls_test.sh` 6/6 — TLS 1.3 verified
   against the pinned CA, anonymous refused, `edge25` cannot publish `fog/#`,
-  plain MQTT port closed (`logs/server_tls_2026-12-18.log`). Locally
+  plain MQTT port 1885 closed (`logs/server_tls_2026-12-19.log`). Locally
   `broker_acl_test.py` 4/4.
 - **WP5** storage and dashboards: Cloud on PostgreSQL with a web dashboard;
   Fog SQLite spool proven with the Cloud stopped (`logs/e2e_2026-12-19.log` B3:
@@ -49,10 +49,18 @@ their dates in their names. Server re-tests of 2026-12-19 could not run
 - **Test suites:** `e2e_test.py` 29/29 locally (2026-12-19) and 22/22 against
   the deployed server over TLS (`logs/e2e_server_2026-12-18.log`: 359 windows
   emulated, 359 Fog verdicts, 359 stored; model update proven).
-- **Not done yet:** outage test against the server and ESP32 live capture
-  against the server — both blocked on 2026-12-19 because the deployed
-  server was unreachable (connect timeout); re-run when it is back.
-  Dashboard screenshots were taken 2026-12-19 (`03_Simulation/screenshots/`).
+- **Remote outage test (2026-12-19):** `robustness_test.sh --remote` 6/6 —
+  Cloud stopped: 403 rows spooled, all delivered; broker stopped 12 s:
+  251 windows published, 180 refused, 6 nodes reconnected; Fog 179/179
+  after (`logs/robustness_server_2026-12-19.log`).
+- **ESP32 live capture (2026-12-19):** the Wokwi node connected over TLS
+  to the deployed broker, applied retained OTA parameters and published
+  `edge/sensors`, seen by the capture client. Its first 60-sample verdict
+  did not occur within Wokwi's 5-minute free session cap at simulated
+  sensor pacing, so this log contains no Fog verdict for a
+  Wokwi-originated window — Fog scoring of Edge verdicts is proven by the
+  emulator runs above (`logs/esp32_live_2026-12-19.log`).
+  Dashboard screenshot taken 2026-12-19 (`03_Simulation/screenshots/`).
   See `docs/TODO_m3_handoff.md`.
 
 ## Read before sending

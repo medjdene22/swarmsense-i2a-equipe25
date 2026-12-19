@@ -139,8 +139,8 @@ Plain MQTT, PostgreSQL and InfluxDB are local-only on the server.
   flags 3 of the 4 swarm episodes, but alerts placed at random at the same
   rate would also "detect" almost every episode, so the episode counts are
   not evidence of skill by themselves (`ia/README.md`).
-* Tests recorded 2026-12-19 locally / 2026-12-18 against the server
-  (`03_Simulation/logs/`): `e2e_test.py` 29/29
+* Tests recorded 2026-12-19 (`03_Simulation/logs/`; first server runs
+  2026-12-18): `e2e_test.py` 29/29
   locally and 22/22 against the deployed server, `telegram_e2e_test.py`
   17/17, `robustness_test.sh` 6/6, `server_tls_test.sh` 6/6 (broker TLS and
   ACL on the deployed server).
