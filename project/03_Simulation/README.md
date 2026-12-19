@@ -2,9 +2,10 @@
 
 Scripts that produce the evidence, their dated logs in `logs/`, and the
 folder to upload to the public Wokwi project. `screenshots/` holds the
-Cloud dashboard capture taken 2026-12-19. Grafana panels error under
-Grafana 11.4 (legacy raw-InfluxQL targets) and the Node-RED UI does not
-render under headless Chromium — see `docs/TODO_m3_handoff.md` §5.
+Cloud and Grafana captures taken 2026-12-19 (local and deployed server;
+Grafana targets were converted to structured form for Grafana 11.4).
+The Node-RED UI does not render under headless Chromium — see
+`docs/TODO_m3_handoff.md` §4.
 
 ## Wokwi project
 

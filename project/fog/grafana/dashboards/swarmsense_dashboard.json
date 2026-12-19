@@ -1,7 +1,10 @@
 {
-  "title": "SwarmSense – apiary dashboard",
+  "title": "SwarmSense \u2013 apiary dashboard",
   "uid": "swarmsense-apiary",
-  "tags": ["swarmsense", "bee"],
+  "tags": [
+    "swarmsense",
+    "bee"
+  ],
   "timezone": "browser",
   "refresh": "30s",
   "schemaVersion": 39,
@@ -10,7 +13,10 @@
       {
         "name": "hive",
         "type": "query",
-        "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
+        "datasource": {
+          "type": "influxdb",
+          "uid": "swarmsense-influx"
+        },
         "query": "SHOW TAG VALUES FROM \"measurements\" WITH KEY = hive",
         "multi": true,
         "includeAll": true
@@ -21,87 +27,545 @@
     {
       "id": 1,
       "type": "timeseries",
-      "title": "hive weight (kg) – a swarm shows as a step drop",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
-      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
-      "fieldConfig": { "defaults": { "unit": "kg" }, "overrides": [] },
+      "title": "hive weight (kg) \u2013 a swarm shows as a step drop",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "swarmsense-influx"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "kg"
+        },
+        "overrides": []
+      },
       "targets": [
-        { "refId": "A", "query": "SELECT mean(\"w\") FROM \"measurements\" WHERE hive =~ /^$hive$/ AND $timeFilter GROUP BY time(1m), \"hive\"" }
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "swarmsense-influx"
+          },
+          "measurement": "measurements",
+          "tags": [
+            {
+              "key": "hive",
+              "operator": "=~",
+              "value": "/^$hive$/"
+            }
+          ],
+          "groupBy": [
+            {
+              "type": "time",
+              "params": [
+                "1m"
+              ]
+            },
+            {
+              "type": "tag",
+              "params": [
+                "hive"
+              ]
+            }
+          ],
+          "select": [
+            [
+              {
+                "type": "field",
+                "params": [
+                  "w"
+                ]
+              },
+              {
+                "type": "mean",
+                "params": []
+              }
+            ]
+          ],
+          "alias": "$measurement.$col.$tag_hive",
+          "resultFormat": "time_series"
+        }
       ]
     },
     {
       "id": 2,
       "type": "timeseries",
       "title": "brood-nest centre temperature / outside temperature",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
-      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
-      "fieldConfig": { "defaults": { "unit": "celsius" }, "overrides": [] },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "swarmsense-influx"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius"
+        },
+        "overrides": []
+      },
       "targets": [
-        { "refId": "A", "query": "SELECT mean(\"t_center\") FROM \"measurements\" WHERE hive =~ /^$hive$/ AND $timeFilter GROUP BY time(1m), \"hive\"" },
-        { "refId": "B", "query": "SELECT mean(\"t_out\") FROM \"measurements\" WHERE hive =~ /^$hive$/ AND $timeFilter GROUP BY time(5m), \"hive\"" }
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "swarmsense-influx"
+          },
+          "measurement": "measurements",
+          "tags": [
+            {
+              "key": "hive",
+              "operator": "=~",
+              "value": "/^$hive$/"
+            }
+          ],
+          "groupBy": [
+            {
+              "type": "time",
+              "params": [
+                "1m"
+              ]
+            },
+            {
+              "type": "tag",
+              "params": [
+                "hive"
+              ]
+            }
+          ],
+          "select": [
+            [
+              {
+                "type": "field",
+                "params": [
+                  "t_center"
+                ]
+              },
+              {
+                "type": "mean",
+                "params": []
+              }
+            ]
+          ],
+          "alias": "$measurement.$col.$tag_hive",
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "swarmsense-influx"
+          },
+          "measurement": "measurements",
+          "tags": [
+            {
+              "key": "hive",
+              "operator": "=~",
+              "value": "/^$hive$/"
+            }
+          ],
+          "groupBy": [
+            {
+              "type": "time",
+              "params": [
+                "5m"
+              ]
+            },
+            {
+              "type": "tag",
+              "params": [
+                "hive"
+              ]
+            }
+          ],
+          "select": [
+            [
+              {
+                "type": "field",
+                "params": [
+                  "t_out"
+                ]
+              },
+              {
+                "type": "mean",
+                "params": []
+              }
+            ]
+          ],
+          "alias": "$measurement.$col.$tag_hive",
+          "resultFormat": "time_series"
+        }
       ]
     },
     {
       "id": 3,
       "type": "timeseries",
       "title": "Fog score: P(swarm window) per Edge window",
-      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
-      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
-      "fieldConfig": { "defaults": { "unit": "short", "min": 0, "max": 1, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } }, "overrides": [] },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "swarmsense-influx"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "max": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
       "targets": [
-        { "refId": "A", "query": "SELECT mean(\"fog_score\") FROM \"verdicts\" WHERE hive =~ /^$hive$/ AND $timeFilter GROUP BY time(1m), \"hive\"" }
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "swarmsense-influx"
+          },
+          "measurement": "verdicts",
+          "tags": [
+            {
+              "key": "hive",
+              "operator": "=~",
+              "value": "/^$hive$/"
+            }
+          ],
+          "groupBy": [
+            {
+              "type": "time",
+              "params": [
+                "1m"
+              ]
+            },
+            {
+              "type": "tag",
+              "params": [
+                "hive"
+              ]
+            }
+          ],
+          "select": [
+            [
+              {
+                "type": "field",
+                "params": [
+                  "fog_score"
+                ]
+              },
+              {
+                "type": "mean",
+                "params": []
+              }
+            ]
+          ],
+          "alias": "$measurement.$col.$tag_hive",
+          "resultFormat": "time_series"
+        }
       ]
     },
     {
       "id": 4,
       "type": "timeseries",
       "title": "window features: weight range in the hour (kg) and slope (kg/h)",
-      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
-      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "swarmsense-influx"
+      },
       "targets": [
-        { "refId": "A", "query": "SELECT mean(\"w_step_kg\") FROM \"features\" WHERE hive =~ /^$hive$/ AND $timeFilter GROUP BY time(5m), \"hive\"" },
-        { "refId": "B", "query": "SELECT mean(\"w_slope_kgh\") FROM \"features\" WHERE hive =~ /^$hive$/ AND $timeFilter GROUP BY time(5m), \"hive\"" }
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "swarmsense-influx"
+          },
+          "measurement": "features",
+          "tags": [
+            {
+              "key": "hive",
+              "operator": "=~",
+              "value": "/^$hive$/"
+            }
+          ],
+          "groupBy": [
+            {
+              "type": "time",
+              "params": [
+                "5m"
+              ]
+            },
+            {
+              "type": "tag",
+              "params": [
+                "hive"
+              ]
+            }
+          ],
+          "select": [
+            [
+              {
+                "type": "field",
+                "params": [
+                  "w_step_kg"
+                ]
+              },
+              {
+                "type": "mean",
+                "params": []
+              }
+            ]
+          ],
+          "alias": "$measurement.$col.$tag_hive",
+          "resultFormat": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "swarmsense-influx"
+          },
+          "measurement": "features",
+          "tags": [
+            {
+              "key": "hive",
+              "operator": "=~",
+              "value": "/^$hive$/"
+            }
+          ],
+          "groupBy": [
+            {
+              "type": "time",
+              "params": [
+                "5m"
+              ]
+            },
+            {
+              "type": "tag",
+              "params": [
+                "hive"
+              ]
+            }
+          ],
+          "select": [
+            [
+              {
+                "type": "field",
+                "params": [
+                  "w_slope_kgh"
+                ]
+              },
+              {
+                "type": "mean",
+                "params": []
+              }
+            ]
+          ],
+          "alias": "$measurement.$col.$tag_hive",
+          "resultFormat": "time_series"
+        }
       ]
     },
     {
       "id": 5,
       "type": "stat",
       "title": "Edge alerts (last 24 h)",
-      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 16 },
-      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "swarmsense-influx"
+      },
       "targets": [
-        { "refId": "A", "query": "SELECT count(\"class\") FROM \"alerts\" WHERE time > now() - 24h" }
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "swarmsense-influx"
+          },
+          "measurement": "alerts",
+          "tags": [],
+          "groupBy": [],
+          "select": [
+            [
+              {
+                "type": "field",
+                "params": [
+                  "class"
+                ]
+              },
+              {
+                "type": "count",
+                "params": []
+              }
+            ]
+          ],
+          "alias": "$measurement.$col",
+          "resultFormat": "time_series"
+        }
       ]
     },
     {
       "id": 6,
       "type": "stat",
       "title": "Edge windows scored by the Fog (last 24 h)",
-      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 16 },
-      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 6,
+        "y": 16
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "swarmsense-influx"
+      },
       "targets": [
-        { "refId": "A", "query": "SELECT count(\"fog_score\") FROM \"verdicts\" WHERE time > now() - 24h" }
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "swarmsense-influx"
+          },
+          "measurement": "verdicts",
+          "tags": [],
+          "groupBy": [],
+          "select": [
+            [
+              {
+                "type": "field",
+                "params": [
+                  "fog_score"
+                ]
+              },
+              {
+                "type": "count",
+                "params": []
+              }
+            ]
+          ],
+          "alias": "$measurement.$col",
+          "resultFormat": "time_series"
+        }
       ]
     },
     {
       "id": 7,
       "type": "stat",
       "title": "Edge windows handed to the Fog (escalated, last 24 h)",
-      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 16 },
-      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 12,
+        "y": 16
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "swarmsense-influx"
+      },
       "targets": [
-        { "refId": "A", "query": "SELECT count(\"escalated\") FROM \"verdicts\" WHERE escalated = 1 AND time > now() - 24h" }
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "swarmsense-influx"
+          },
+          "measurement": "verdicts",
+          "tags": [],
+          "groupBy": [],
+          "select": [
+            [
+              {
+                "type": "field",
+                "params": [
+                  "escalated"
+                ]
+              },
+              {
+                "type": "sum",
+                "params": []
+              }
+            ]
+          ],
+          "alias": "$measurement.$col",
+          "resultFormat": "time_series"
+        }
       ]
     },
     {
       "id": 8,
       "type": "stat",
       "title": "sensor heartbeats (last 24 h)",
-      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 16 },
-      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
+      "gridPos": {
+        "h": 6,
+        "w": 6,
+        "x": 18,
+        "y": 16
+      },
+      "datasource": {
+        "type": "influxdb",
+        "uid": "swarmsense-influx"
+      },
       "targets": [
-        { "refId": "A", "query": "SELECT count(\"w\") FROM \"measurements\" WHERE time > now() - 24h" }
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "influxdb",
+            "uid": "swarmsense-influx"
+          },
+          "measurement": "measurements",
+          "tags": [],
+          "groupBy": [],
+          "select": [
+            [
+              {
+                "type": "field",
+                "params": [
+                  "w"
+                ]
+              },
+              {
+                "type": "count",
+                "params": []
+              }
+            ]
+          ],
+          "alias": "$measurement.$col",
+          "resultFormat": "time_series"
+        }
       ]
     }
-  ]
+  ],
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  }
 }

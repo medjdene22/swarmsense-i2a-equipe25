@@ -34,12 +34,14 @@ per team decision) — `docs/07_...md` is the submission checklist.
      commented template example (now line-start anchored),
      `mqtt_capture.py` crashed on paho 2.x `ReasonCode`,
      `taskAcq` now uses one broadcast DS18B20 conversion.
-7. **Screenshot**: Cloud dashboard in `03_Simulation/screenshots/`
-   (2026-12-19). Grafana panels error under Grafana 11.4 (legacy
-   raw-InfluxQL targets vs the backend datasource; datasource uid is now
-   explicit `swarmsense-influx`, targets still need a structured-query
-   rewrite) and the Node-RED UI hangs under headless Chromium — the
-   Cloud dashboard is the UI evidence.
+7. **Screenshots**: Cloud and Grafana dashboards in
+   `03_Simulation/screenshots/` (2026-12-19, local and deployed server).
+   Grafana was broken under Grafana 11.4 (legacy raw-InfluxQL targets
+   rejected by the backend InfluxDB datasource) and is **fixed**: targets
+   converted to structured form, explicit datasource uid
+   `swarmsense-influx`, dashboard range 24 h — panels verified live
+   locally and on the server. The Node-RED UI hangs only under headless
+   Chromium (socket.io); it works in a normal browser.
 8. **Old server stack stopped** (`/root/iot/SwarmSense`, project
    `swarmsense`, plain `down` — restartable; only `swarmsense-m3` runs).
 
@@ -75,8 +77,8 @@ per team decision) — `docs/07_...md` is the submission checklist.
 * The Wokwi ESP32 live run reaches `edge/sensors` but not a first verdict
   within the free plan's 5-minute session cap at simulated sensor pacing
   (`docs/03` §5); the emulator proves the Edge-verdict → Fog leg.
-* Grafana panels error under Grafana 11.4 (raw-InfluxQL targets);
-  the Cloud web dashboard works (§1 item 7).
+* The Node-RED dashboard does not render under headless Chromium
+  (socket.io hang); it works in a normal browser (§1 item 7).
 * Training compares a hive with other windows of the same wall-clock hour; the
   live Fog compares with other hives seen in the last 30 minutes.
 * The M2 documents (`docs/02`, `docs/04`) still carry older counts and
