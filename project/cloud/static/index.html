@@ -178,6 +178,7 @@ async function refreshOverview() {
     ? hives.map(h => `<option value="${esc(h.hive_key)}">${esc(h.label || h.hive_key)}${h.label ? ' (' + esc(h.hive_key) + ')' : ''}</option>`).join('')
     : '<option value="">no hive yet</option>';
   if (hives.some(h => h.hive_key === current)) sel.value = current;
+  if (!sel.value && hives.some(h => h.hive_key === 'hive-001')) sel.value = 'hive-001';
   if (!sel.value && hives.length) sel.value = hives[0].hive_key;
   const h = hives.find(x => x.hive_key === sel.value);
   if (h) showVerdict(h.last_verdict);
