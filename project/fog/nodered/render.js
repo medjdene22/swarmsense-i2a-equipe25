@@ -43,10 +43,11 @@ fs.writeFileSync('/data/settings.js', 'module.exports = ' + JSON.stringify(setti
 
 // the sqlite node does not create its table; do it here (idempotent)
 try {
-  const Database = require('/data/node_modules/sqlite3').verbose();
-  const db = new Database('/data/fog.db');
+  const sqlite3 = require('/data/node_modules/sqlite3').verbose();
+  const db = new sqlite3.Database('/data/fog.db');
   db.serialize(() => db.run(
-    'CREATE TABLE IF NOT EXISTS measurements(ts INTEGER, hive TEXT, payload TEXT)', () => db.close()));
+    'CREATE TABLE IF NOT EXISTS measurements(ts INTEGER, hive TEXT, payload TEXT)',
+    (e) => { if (e) console.warn('[nodered] sqlite table:', e.message); db.close(); }));
 } catch (e) {
   console.warn('[nodered] sqlite store unavailable:', e.message);
 }
