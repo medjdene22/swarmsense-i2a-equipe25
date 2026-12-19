@@ -247,5 +247,6 @@ python3 03_Simulation/telegram_e2e_test.py   # the Cloud alone, with a stub Bot 
 python3 03_Simulation/e2e_test.py            # Fog → Cloud chain (phase B), needs Docker
 ```
 
-Recorded on 2026-12-18 (`03_Simulation/logs/`): `telegram_e2e_test.py`
-17/17, `e2e_test.py` 28/28 locally and 22/22 against the deployed server.
+Recorded 2026-12-19 locally / 2026-12-18 against the server
+(`03_Simulation/logs/`): `telegram_e2e_test.py` 17/17, `e2e_test.py` 29/29
+locally and 22/22 against the deployed server.

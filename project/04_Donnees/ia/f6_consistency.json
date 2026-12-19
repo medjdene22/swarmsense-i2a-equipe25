@@ -17,7 +17,7 @@
     "tolerance": "agreement >= 0.99"
   },
   "device": {
-    "log": "../03_Simulation/logs/wokwi_replay_2026-12-18.log",
+    "log": "03_Simulation/logs/wokwi_replay_2026-12-19.log",
     "accuracy": 0.323,
     "n": 300,
     "gap_vs_c": 0.0,

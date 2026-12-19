@@ -1,0 +1,41 @@
+# SwarmSense end-to-end test
+# date:    2026-12-19 00:16:46 UTC
+# host:    imad-HP-EliteBook-840-G5 (3.14.4, docker)
+# build:   branch m3-hardening @ 0dd3b10 Fix: remote outage test loads its SSH target and quotes compose arguments; TLS test checks port 1885; stale comments
+# model:   Fog sha256 5ae877a1d446..., threshold P(swarm) >= 0.8262625126635929
+#          Edge alert >= 8/8, escalate >= 4/8
+# mode:    local compose stack
+[PASS] A A1 bundle imputer loaded — imputer applied in Scorer.score
+[PASS] A A1 window scored (fog_cls, fog_score, fog_alert) — cls=pre-swarm P(swarm)=0.9757 alert=True
+[PASS] A A2 features pass through verbatim, null stays NaN — h=nan
+[PASS] A A2 window with a missing feature still scored (imputer path) — P(swarm)=0.6646
+[PASS] A A3 peer deviation = own - median of the OTHER hives — peer_dev_w=1.78 (expect 1.78)
+[PASS] A A3 a hive alone has no peer deviation
+[PASS] A A3 peers older than 30 minutes are forgotten
+[PASS] A A4 telemetry is forwarded but not scored — published=['m2i2a/equipe25/fog/verdict']
+[PASS] A A4 verdict is scored and spooled with its fog_verdict — {'ts': 1700000060000, 'key': 'hive-A', 'edge_cls': 0, 'escalated': True, 'fog_cls': 1, 'fog_class': 'pre-swarm', 'fog_sc
+spool full: dropped 1 oldest message(s)
+spool full: dropped 1 oldest message(s)
+spool full: dropped 1 oldest message(s)
+[PASS] A A5 spool is bounded (oldest dropped) and drains — dropped=3 pending=2
+[PASS] B B0 cloud starts
+[PASS] B B0 no token -> 401 when CLOUD_API_TOKEN set — status=401
+[PASS] B B0 correct token -> 200 — status=200
+[PASS] B B0 fog connects to the broker
+[PASS] B B0 the run's hives are visible in the Cloud — hive key prefix: e2e345625-hive-
+[PASS] B B1 emulator ran clean (real Senger windows, Edge vote rule) — sent=359 alerts=89 errors=0
+[PASS] B B1 Fog verdicts flowed back to the emulator — verdicts=359 / sent=359
+[PASS] B B2 measurements landed in the Cloud with their fog_verdict — verdicts stored=359 / sent=359
+[PASS] B B3 Cloud down: the Fog keeps the messages in its spool — sent while down=239 spool_pending=541
+[PASS] B B3 Cloud back: spool drained to zero and every message recovered — cloud measurements +541 for 239 message(s) sent during the outage
+[PASS] B B0 model published to the registry — status=200 version=v2
+[PASS] B B1 Fog pulled the new model and hot-reloaded it (model_version=v2) — waited up to 90s
+[PASS] B B2 Fog log: 'model reloaded from cloud'
+[PASS] B B3 trained model published again; the Fog runs it (model_version=v3)
+[PASS] B B5 Fog heartbeat reaches the Cloud — spool_pending=0
+[PASS] C C1 anonymous rejected — connect rc=Not authorized
+[PASS] C C2 edge25 CAN publish edge/sensors — received=1
+[PASS] C C2 edge25 CANNOT publish fog/verdict (ACL) — received=0
+[PASS] C C3 fog25 CAN publish fog/verdict (edge receives) — received=1
+
+=== 29/29 checks PASS ===

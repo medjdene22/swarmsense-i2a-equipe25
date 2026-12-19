@@ -1,0 +1,12 @@
+== SwarmSense broker security test ==
+# date:   2026-12-19 00:20:23 UTC
+# target: ssh.alpha.openscaler.net:9521 (MQTT over TLS)
+
+== T1. TLS on the public port, certificate signed by the private CA
+[FAIL] T1 TLS handshake failed: 4097AACBC77A0000:error:8000006E:system library:BIO_connect:Connection timed out:../crypto/bio/bio_sock2.c:183:calling connect()
+4097AACBC77A0000:error:10000067:BIO routines:BIO_connect:connect error:../crypto/bio/bio_sock2.c:185:
+
+== A1-A4. Authentication and topic ACL
+ssh: connect to host ssh.alpha.openscaler.net port 9270: Connection timed out
+ssh: connect to host ssh.alpha.openscaler.net port 9270: Connection timed out
+could not read the broker passwords on the server

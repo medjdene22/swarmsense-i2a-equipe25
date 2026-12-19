@@ -15,8 +15,9 @@ for f in swarmsense_edge.ino model.h test_data.h diagram.json libraries.txt; do
 done
 cp "$SRC/config.example.h" "$DST/config.h"
 
-# refuse to publish anything that looks like a credential
-if grep -n -E '#define +MQTT_PASSWORD +"[^"]+' "$DST/config.h"; then
+# refuse to publish anything that looks like a credential (commented lines in
+# the template, e.g. the "// #define MQTT_PASSWORD <...>" example, are not)
+if grep -n -E '^[[:space:]]*#define +MQTT_PASSWORD +"[^"]+' "$DST/config.h"; then
   echo "config.example.h holds a broker password: not publishing" >&2
   exit 1
 fi

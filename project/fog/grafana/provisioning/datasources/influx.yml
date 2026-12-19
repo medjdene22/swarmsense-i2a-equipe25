@@ -1,6 +1,9 @@
 apiVersion: 1
 datasources:
   - name: InfluxDB
+    # explicit uid: the dashboard references the datasource by uid (name-only
+    # references error in Grafana 11 panels)
+    uid: swarmsense-influx
     type: influxdb
     access: proxy
     url: http://influxdb:8086

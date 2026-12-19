@@ -11,7 +11,12 @@
 #define WIFI_CHANNEL 6            // pin channel 6: much faster connect in Wokwi
 
 // --- MQTT (Annex F.4) ------------------------------------------------------
-// Option A – public broker (DEFAULT; quick tests, no security proof):
+// Decision (2026-12-19): the deployed, graded path is Option C below (own
+// Mosquitto on the project server, TLS 9521, written by
+// deploy/render_config_h.py). Option A remains only as the template default,
+// so the public Wokwi project runs its replay with no secrets (Annex F.2).
+//
+// Option A – public broker (template default; quick tests, no security proof):
 //   broker.emqx.io:1883, plain TCP, anonymous. Works out-of-the-box in Wokwi
 //   with the empty user/password below – no secrets required.
 //

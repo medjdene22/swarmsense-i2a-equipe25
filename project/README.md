@@ -124,13 +124,13 @@ secrets, certificates, start; later `--update`). Procedure and requirements:
 The internal ports 4000 / 4001 / 4002 / 8883 map to those public ports.
 Plain MQTT, PostgreSQL and InfluxDB are local-only on the server.
 
-## Where the project stands (2026-12-18)
+## Where the project stands (2026-12-19)
 
 * Data: 505,696 windows from 55 hives, hive-disjoint splits train / val /
   test 315,307 / 70,112 / 120,277 windows (33 / 11 / 11 hives).
 * Edge: RandomForest 8 trees × depth 6, about 70.7 KB as `model.h`. The PC
   forest, the exported C code and the simulated device agree on the 300
-  replay windows (accuracy 0.323 each) [M]; 34.1 µs per inference on the
+  replay windows (accuracy 0.323 each) [M]; 34.2 µs per inference on the
   simulator [I].
 * Fog: HistGradientBoosting (depth 3, 8 leaves, 300 iterations) on the 8
   Edge features + 3 peer deviations.
@@ -139,7 +139,8 @@ Plain MQTT, PostgreSQL and InfluxDB are local-only on the server.
   flags 3 of the 4 swarm episodes, but alerts placed at random at the same
   rate would also "detect" almost every episode, so the episode counts are
   not evidence of skill by themselves (`ia/README.md`).
-* Tests recorded on 2026-12-18 (`03_Simulation/logs/`): `e2e_test.py` 28/28
+* Tests recorded 2026-12-19 locally / 2026-12-18 against the server
+  (`03_Simulation/logs/`): `e2e_test.py` 29/29
   locally and 22/22 against the deployed server, `telegram_e2e_test.py`
   17/17, `robustness_test.sh` 6/6, `server_tls_test.sh` 6/6 (broker TLS and
   ACL on the deployed server).

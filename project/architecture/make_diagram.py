@@ -147,7 +147,7 @@ parts.append(text(730, 455, "verdicts, alerts  ·  dashboard provisioned, view-o
 parts.append(box(540, 476, 380, 104, "", fill="#ffffff", stroke="#43a047"))
 parts.append(text(730, 498, "Mosquitto broker", 12.5, GREEN, weight="700"))
 parts.append(text(730, 519, "accounts edge25 · fog25 · nodered25  ·  topic ACL", 10.8, GREEN))
-parts.append(text(730, 538, "TLS listener 8883 (private CA)  ·  plain 1883 local only", 10.8, GREEN))
+parts.append(text(730, 538, "TLS listener 8883 in container (public 9521 on the server, private CA)  ·  plain local only", 10.8, GREEN))
 parts.append(text(730, 557, "topics m2i2a/equipe25/edge/# and fog/#", 10.8, GREEN))
 
 # ---------- CLOUD (content x 1020..1420, centre 1220) ----------

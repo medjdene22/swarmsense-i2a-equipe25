@@ -1,8 +1,10 @@
 # 03_Simulation – evidence
 
 Scripts that produce the evidence, their dated logs in `logs/`, and the
-folder to upload to the public Wokwi project. `screenshots/` is for
-dashboard captures (empty when this README was written).
+folder to upload to the public Wokwi project. `screenshots/` holds the
+Cloud dashboard capture taken 2026-12-19. Grafana panels error under
+Grafana 11.4 (legacy raw-InfluxQL targets) and the Node-RED UI does not
+render under headless Chromium — see `docs/TODO_m3_handoff.md` §5.
 
 ## Wokwi project
 
@@ -46,7 +48,7 @@ never from a log.
 | `e2e_test.py` | **A** unit checks of the Fog service, in-process, no network (bundle + imputer, features passed through unchanged, peer deviations over the last 30 min, telemetry forwarded but not scored, bounded spool). **B** live chain: 6 emulated hives replaying real Senger windows (`ia/emu_apiary.py`) → MQTT → Fog → REST → PostgreSQL, with token 401/200, the Cloud stopped and restarted (spool, then full recovery), a new model version pulled and hot-reloaded by the Fog (the trained model is then published again, so the system ends on the real model), and the Fog heartbeat. **C** broker ACL. | `python3 03_Simulation/e2e_test.py` — local, needs Docker (compose Mosquitto on a free port, a throwaway PostgreSQL container, Fog and Cloud on the host). `--skip-docker`: phase A only. Against the deployed stack: `--cloud-url <URL> --token <CLOUD_API_TOKEN> --broker <HOST> --port 9521 --tls --ca deploy/secrets/ca.crt --mqtt-user edge25 --mqtt-password <…>` (the Cloud-outage check and phase C run locally only; the remote run adds two versions to the deployed registry: the test copy, then the trained model). |
 | `telegram_e2e_test.py` | The real Cloud (uvicorn) against a local stub of the Telegram Bot API: dashboard at `/` and `/ui`, write without token → 401, overview public with model v1, apiary created and hives assigned, `/link <CODE>`, an Edge alert and a Fog alert dispatched to the linked chat, a normal window silent, `/unlink`, series endpoint, drift monitor on. No real Telegram traffic. | `python3 03_Simulation/telegram_e2e_test.py` — needs Docker and `cloud/requirements.txt`. |
 | `robustness_test.sh` | Breaks a **running** stack while emulated hives keep publishing. **A** `docker compose stop cloud`: the Fog spools, then the spool drains to zero and the Cloud holds everything. **B** `docker compose stop mosquitto` for `OUTAGE_S` seconds in the middle of a run: the nodes reconnect by themselves and every refused publish is counted. **C** Fog verdicts flow again. | `bash 03_Simulation/robustness_test.sh` — local stack (`docker compose up -d` in `project/`). `bash 03_Simulation/robustness_test.sh --remote` — the deployed server of `deploy/deploy.sh`: control over SSH (`deploy/target.env`), MQTT over TLS from this machine; it stops the Cloud and the broker of that server, so not during a demo. Settings: `OUTAGE_S` (12), `TRAFFIC_S` (15), `SLOT_S` (0.5). |
-| `server_tls_test.sh` | The public MQTT port in isolation, against the deployed server: TLS handshake verified against the pinned CA, authentication and topic ACL (calls `broker_acl_test.py`), and a check that plain MQTT (`PLAIN_PORT`, 1883 by default) is not reachable from outside. | `bash 03_Simulation/server_tls_test.sh [--broker HOST] [--port 9521] [--ca FILE]` — reads the two broker passwords from the server's `.env` over SSH, never prints them. |
+| `server_tls_test.sh` | The public MQTT port in isolation, against the deployed server: TLS handshake verified against the pinned CA, authentication and topic ACL (calls `broker_acl_test.py`), and a check that plain MQTT (`PLAIN_PORT`, 1885 by default — the stack's own plain listener) is not reachable from outside. | `bash 03_Simulation/server_tls_test.sh [--broker HOST] [--port 9521] [--ca FILE]` — reads the two broker passwords from the server's `.env` over SSH, never prints them. |
 | `broker_acl_test.py` | Seen from a client: anonymous login refused; `edge25` publishes `edge/#`; `edge25` cannot publish `fog/verdict`; `fog25` publishes `fog/verdict`. | `python3 03_Simulation/broker_acl_test.py --broker <HOST> --port 9521 --tls --ca deploy/secrets/ca.crt --edge-password-file <file> --fog-password-file <file>` — passwords from files or the environment. |
 | `esp32_live_capture.sh` | The device leg: builds the `live` firmware, records every MQTT message of the team prefix with a second client, runs the firmware in Wokwi against the deployed server, then joins both sides (messages per topic, Edge verdict → Fog verdict latency on the same window [M], the serial lines). | `bash 03_Simulation/esp32_live_capture.sh [--seconds 180] [--broker HOST] [--port 9521] [--ca FILE] [--password-file FILE]` — needs PlatformIO, `wokwi-cli` and its token file, `deploy/secrets/ca.crt` and the private `edge/wokwi/config.h` written for this broker. |
 | `mqtt_capture.py` | Records every MQTT message under a prefix for a fixed time, one JSON line each (`t`, `topic`, `payload`). Used by `esp32_live_capture.sh`. | `python3 03_Simulation/mqtt_capture.py --broker <HOST> --port 9521 --tls --ca deploy/secrets/ca.crt --user fog25 --password-file <file> --seconds 120 --out cap.jsonl` |
@@ -73,19 +75,24 @@ The `--remote` runs need `deploy/target.env` (git-ignored; holds
 * Logs of earlier dates document earlier configurations. They are not
   evidence for the current build.
 
-## Current evidence (2026-12-18)
+## Current evidence (2026-12-19; server runs dated 2026-12-18)
 
 | Log | Result |
 |---|---|
-| `logs/e2e_2026-12-18.log` | 28/28 PASS, local compose stack, run with the shipped Fog bundle (threshold 0.8263 in the header): Fog unit checks, live chain with Cloud-outage spool recovery and model hot-reload, Fog heartbeat, broker ACL |
+| `logs/e2e_2026-12-19.log` | 29/29 PASS, local compose stack, run with the shipped Fog bundle (threshold 0.8263 in the header): Fog unit checks, live chain with Cloud-outage spool recovery and model hot-reload, Fog heartbeat, broker ACL |
 | `logs/e2e_server_2026-12-18.log` | 22/22 (21 PASS, phase C skipped) against the deployed server: token, live chain, model hot-reload, Fog heartbeat |
 | `logs/telegram_e2e_2026-12-18.log` | 17/17 PASS |
 | `logs/robustness_2026-12-18.log` | 6/6 — Cloud stopped: 403 rows spooled, all 403 delivered after the restart. Broker stopped 12 s mid-run: 6 emulated nodes reconnected, 249 windows published, 182 publishes refused. Fog scored 179/179 afterwards |
 | `logs/server_tls_2026-12-18.log` | 6/6 against the deployed broker: TLS handshake verified with the pinned private CA; broker ACL 4/4 (anonymous refused, `edge25` publishes `edge/#` but not `fog/verdict`, `fog25` publishes `fog/verdict`); plain MQTT port 1883 not reachable from outside |
-| `logs/verify_splits_2026-12-18.log` | 18/18 checks PASS (19 PASS lines with the OVERALL line) |
-| `logs/wokwi_replay_2026-12-18.log`, `logs/f6_consistency_2026-12-18.log` | Annex F.6: PC forest and exported C code agree on 100 % of the 300 replay windows; on-device (Wokwi) accuracy 0.323 (N=300) equals both; 34.1 µs per inference on the simulator [I] |
+| `logs/verify_splits_2026-12-19.log` | 18/18 checks PASS (19 PASS lines with the OVERALL line) |
+| `logs/wokwi_replay_2026-12-19.log`, `logs/f6_consistency_2026-12-19.log` | Annex F.6: PC forest and exported C code agree on 100 % of the 300 replay windows; on-device (Wokwi) accuracy 0.323 (N=300) equals both; 34.2 µs per inference on the simulator [I] |
 
-Firmware build sizes (PlatformIO, 2026-12-18): replay RAM 8.5 % (27,856 B),
+Server re-tests attempted on 2026-12-19 (TLS test, remote outage test,
+ESP32 live capture) could not run: `ssh.alpha.openscaler.net` was
+unreachable (connect timeout on ports 9521/9484). The 2026-12-18 server
+logs above stand for the unchanged build; re-run when the server is back.
+
+Firmware build sizes (PlatformIO; replay re-verified 2026-12-19): replay RAM 8.5 % (27,856 B),
 Flash 44.8 % (587,749 B); live RAM 17.0 % (55,748 B), Flash 83.2 %
 (1,090,383 B). The files in `build/` are the replay build of 2026-12-10,
 older than the current sources.

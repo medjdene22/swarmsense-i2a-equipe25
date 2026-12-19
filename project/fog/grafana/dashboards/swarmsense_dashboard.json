@@ -10,7 +10,7 @@
       {
         "name": "hive",
         "type": "query",
-        "datasource": "InfluxDB",
+        "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
         "query": "SHOW TAG VALUES FROM \"measurements\" WITH KEY = hive",
         "multi": true,
         "includeAll": true
@@ -23,7 +23,7 @@
       "type": "timeseries",
       "title": "hive weight (kg) – a swarm shows as a step drop",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
-      "datasource": "InfluxDB",
+      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
       "fieldConfig": { "defaults": { "unit": "kg" }, "overrides": [] },
       "targets": [
         { "refId": "A", "query": "SELECT mean(\"w\") FROM \"measurements\" WHERE hive =~ /^$hive$/ AND $timeFilter GROUP BY time(1m), \"hive\"" }
@@ -34,7 +34,7 @@
       "type": "timeseries",
       "title": "brood-nest centre temperature / outside temperature",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
-      "datasource": "InfluxDB",
+      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
       "fieldConfig": { "defaults": { "unit": "celsius" }, "overrides": [] },
       "targets": [
         { "refId": "A", "query": "SELECT mean(\"t_center\") FROM \"measurements\" WHERE hive =~ /^$hive$/ AND $timeFilter GROUP BY time(1m), \"hive\"" },
@@ -46,7 +46,7 @@
       "type": "timeseries",
       "title": "Fog score: P(swarm window) per Edge window",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
-      "datasource": "InfluxDB",
+      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
       "fieldConfig": { "defaults": { "unit": "short", "min": 0, "max": 1, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] } }, "overrides": [] },
       "targets": [
         { "refId": "A", "query": "SELECT mean(\"fog_score\") FROM \"verdicts\" WHERE hive =~ /^$hive$/ AND $timeFilter GROUP BY time(1m), \"hive\"" }
@@ -57,7 +57,7 @@
       "type": "timeseries",
       "title": "window features: weight range in the hour (kg) and slope (kg/h)",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
-      "datasource": "InfluxDB",
+      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
       "targets": [
         { "refId": "A", "query": "SELECT mean(\"w_step_kg\") FROM \"features\" WHERE hive =~ /^$hive$/ AND $timeFilter GROUP BY time(5m), \"hive\"" },
         { "refId": "B", "query": "SELECT mean(\"w_slope_kgh\") FROM \"features\" WHERE hive =~ /^$hive$/ AND $timeFilter GROUP BY time(5m), \"hive\"" }
@@ -68,7 +68,7 @@
       "type": "stat",
       "title": "Edge alerts (last 24 h)",
       "gridPos": { "h": 6, "w": 6, "x": 0, "y": 16 },
-      "datasource": "InfluxDB",
+      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
       "targets": [
         { "refId": "A", "query": "SELECT count(\"class\") FROM \"alerts\" WHERE time > now() - 24h" }
       ]
@@ -78,7 +78,7 @@
       "type": "stat",
       "title": "Edge windows scored by the Fog (last 24 h)",
       "gridPos": { "h": 6, "w": 6, "x": 6, "y": 16 },
-      "datasource": "InfluxDB",
+      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
       "targets": [
         { "refId": "A", "query": "SELECT count(\"fog_score\") FROM \"verdicts\" WHERE time > now() - 24h" }
       ]
@@ -88,7 +88,7 @@
       "type": "stat",
       "title": "Edge windows handed to the Fog (escalated, last 24 h)",
       "gridPos": { "h": 6, "w": 6, "x": 12, "y": 16 },
-      "datasource": "InfluxDB",
+      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
       "targets": [
         { "refId": "A", "query": "SELECT count(\"escalated\") FROM \"verdicts\" WHERE escalated = 1 AND time > now() - 24h" }
       ]
@@ -98,7 +98,7 @@
       "type": "stat",
       "title": "sensor heartbeats (last 24 h)",
       "gridPos": { "h": 6, "w": 6, "x": 18, "y": 16 },
-      "datasource": "InfluxDB",
+      "datasource": {"type": "influxdb", "uid": "swarmsense-influx"},
       "targets": [
         { "refId": "A", "query": "SELECT count(\"w\") FROM \"measurements\" WHERE time > now() - 24h" }
       ]

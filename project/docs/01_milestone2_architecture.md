@@ -134,5 +134,5 @@ alerts are true) — see the progress report §4 for the full trade-off table.
 - [x] One compose stack: broker (auth + ACL + TLS), Node-RED, InfluxDB, Grafana, Fog, PostgreSQL, Cloud
 - [x] Cloud: ingest, PostgreSQL, dashboard, model registry, drift monitor, Telegram bot
 - [x] Full Senger dataset: 505 696 windows, hive-disjoint splits (18/18 checks)
-- [x] E2E suite 28/28, robustness 6/6, Telegram/admin 17/17, broker ACL 4/4
+- [x] E2E suite 29/29 (2026-12-19), robustness 6/6, Telegram/admin 17/17, broker ACL 4/4
 - [x] Deployed on the project server behind forwarded ports (`deploy/README.md`)

@@ -1,11 +1,14 @@
 # Milestone 3 — AI pipeline and operational MQTT chain (progress report)
 
-**Status (2026-12-18):** the chain Edge → MQTT/TLS → Fog → REST → PostgreSQL →
+**Status (2026-12-19):** the chain Edge → MQTT/TLS → Fog → REST → PostgreSQL →
 dashboard/Telegram runs end to end and is deployed on the project server. The
 Fog and Edge models were retrained and their decision thresholds set by one
 false-alarm budget. Their quality is weak and is reported as measured in §4.
 Every number below was produced on 2026-12-18 by a script in `ia/` or
-`03_Simulation/`; the logs are in `03_Simulation/logs/` (file names in §5).
+`03_Simulation/`, and the local suite was re-run on 2026-12-19 with the same
+results (§5); the logs are in `03_Simulation/logs/` (file names in §5).
+Server re-tests attempted on 2026-12-19 could not run: the deployed server
+was unreachable (connect timeout), see §5.
 Labels: **[M]** measured, **[I]** indicative (simulator), **[E]** estimated.
 
 ## 1. What is delivered
@@ -118,11 +121,11 @@ the Fog alone. Two attempts to improve this were measured and rejected:
 feeding the Edge vote count to the Fog model as an extra feature (no gain on
 the test hives), and the earlier Edge model search (no better forest).
 
-## 5. Evidence (all 2026-12-18, logs in `03_Simulation/logs/`)
+## 5. Evidence (local suite re-run 2026-12-19; server runs 2026-12-18, logs in `03_Simulation/logs/`)
 
 | Test | Result [M] | Log |
 |---|---|---|
-| `e2e_test.py` — unit checks, live chain with real windows, Cloud outage, model hot-reload, broker ACL | 28/28 PASS | `e2e_2026-12-18.log` |
+| `e2e_test.py` — unit checks, live chain with real windows, Cloud outage, model hot-reload, broker ACL | 29/29 PASS | `e2e_2026-12-19.log` |
 | Cloud stopped while traffic flows: 239 windows sent, rows spooled / delivered after restart | 541 / 541 | same (B3) |
 | New model published in the registry → Fog pulls and reloads it | `model reloaded from cloud (version=v2 …)` | same (B4) |
 | `robustness_test.sh` against the compose stack | 6/6 PASS | `robustness_2026-12-18.log` |
@@ -130,8 +133,8 @@ the test hives), and the earlier Edge model search (no better forest).
 | Cloud stopped while traffic flows (compose stack) | 403 rows spooled, 403 delivered after restart | same |
 | `telegram_e2e_test.py` — apiaries, linking, alert dispatch, registry, drift (stub Bot API) | 17/17 PASS | `telegram_e2e_2026-12-18.log` |
 | `broker_acl_test.py` — anonymous refused; `edge25` cannot publish `fog/#`; `fog25` can | 4/4 PASS | `broker_acl_2026-12-18.log` |
-| `verify_splits.py` | 18/18 PASS | `verify_splits_2026-12-18.log` |
-| `check_f6_consistency.py` | PASS on all three legs | `f6_consistency_2026-12-18.log` |
+| `verify_splits.py` | 18/18 PASS | `verify_splits_2026-12-19.log` |
+| `check_f6_consistency.py` | PASS on all three legs | `f6_consistency_2026-12-19.log` |
 
 Against the deployed server, from a laptop over the Internet:
 
@@ -139,8 +142,9 @@ Against the deployed server, from a laptop over the Internet:
 |---|---|---|
 | `server_tls_test.sh` — TLS with the pinned private CA (TLS 1.3), anonymous refused, ACL, plain 1883 closed | 6/6 PASS | `server_tls_2026-12-18.log` |
 | `e2e_test.py --cloud-url … --tls` — emulator over TLS, Cloud stores the verdicts, model published → Fog reloads it, trained model published back | 22/22 PASS: 359 windows sent, 359 Fog verdicts returned, 359 stored; Fog ends on the trained model (`v5`) | `e2e_server_2026-12-18.log` |
-| `robustness_test.sh --remote` — Cloud and broker stopped on the server mid-traffic | not run (see `docs/TODO_m3_handoff.md`) | — |
-| `esp32_live_capture.sh` — Wokwi node over TLS to the server, serial monitor and broker traffic recorded together | not run (see `docs/TODO_m3_handoff.md`) | — |
+| `robustness_test.sh --remote` — Cloud and broker stopped on the server mid-traffic | not run: the server was unreachable on 2026-12-19 (connect timeout to `ssh.alpha.openscaler.net`); re-run when it is back (see `docs/TODO_m3_handoff.md`) | — |
+| `esp32_live_capture.sh` — Wokwi node over TLS to the server, serial monitor and broker traffic recorded together | not run: same unreachable server on 2026-12-19 (see `docs/TODO_m3_handoff.md`) | — |
+| `server_tls_test.sh` re-run | attempted 2026-12-19: TLS connect to port 9521 timed out (server down); the 2026-12-18 PASS above stands for the unchanged build | — |
 
 ## 6. Studies required by the spec
 
@@ -149,7 +153,7 @@ Against the deployed server, from a laptop over the Internet:
   agree on 100 % of the windows (accuracy 0.323 both), and the Wokwi replay
   prints 0.323. sklearn's own `.predict()` differs on 24 windows by design
   (leaf-probability average instead of hard vote).
-* **On-device cost.** 34.1 µs per inference in the simulator [I]. Firmware
+* **On-device cost.** 34.2 µs per inference in the simulator [I] (2026-12-19 replay). Firmware
   build [M]: `replay` RAM 8.5 % (27 856 B), Flash 44.8 % (587 749 B);
   `live` (WiFi + TLS) RAM 17.0 % (55 748 B), Flash 83.2 % (1 090 383 B).
 * **Compression (`ia/compress_model.py`, test hives).** Alert = the model's own
