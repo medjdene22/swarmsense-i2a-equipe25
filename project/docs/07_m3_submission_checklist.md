@@ -54,12 +54,12 @@ with their dates in their names.
   251 windows published, 180 refused, 6 nodes reconnected; Fog 179/179
   after (`logs/robustness_server_2026-12-19.log`).
 - **ESP32 live capture (2026-12-19):** the Wokwi node connected over TLS
-  to the deployed broker, applied retained OTA parameters (`sample_ms=100`),
-  published `edge/sensors`, computed its first 60-sample verdict on the
-  node and received the Fog's verdict on the same window **379 ms later**
-  [M] (`logs/esp32_live_2026-12-19.log`). The verdict takes minutes of
-  wall-clock in simulation (60 samples at simulated sensor pacing, inside
-  Wokwi's 5-minute free session cap after the pacing changes).
+  to the deployed broker, applied retained OTA parameters and published
+  `edge/sensors`, seen by the capture client. Its first 60-sample verdict
+  did not occur within Wokwi's 5-minute free session cap at simulated
+  sensor pacing, so this log contains no Fog verdict for a
+  Wokwi-originated window — Fog scoring of Edge verdicts is proven by the
+  emulator runs above (`logs/esp32_live_2026-12-19.log`).
   Dashboard screenshot taken 2026-12-19 (`03_Simulation/screenshots/`).
   See `docs/TODO_m3_handoff.md`.
 

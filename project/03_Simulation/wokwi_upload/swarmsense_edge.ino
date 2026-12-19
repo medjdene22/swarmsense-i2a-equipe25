@@ -184,15 +184,9 @@ void onSampleTick(void*) {
 void taskAcq(void*) {
   ds.begin();
   ds.setWaitForConversion(true);
-  ds.setResolution(10);               // 187.5 ms conversion (vs 750 ms at 12-bit);
-                                      // window means over 60 samples average the
-                                      // 0.25 C steps out — pace, not features, is
-                                      // what changes (features are sample-index based)
   ds.requestTemperatures();           // first conversion
   dsCount = min((int)ds.getDeviceCount(), 6);
   for (uint8_t i = 0; i < dsCount; i++) ds.getAddress(dsAddr[i], i);
-  float hCached = NAN;                // DHT22: >=2 s between reads on real hardware,
-                                      // so re-read every 5th sample and reuse between
 
   for (;;) {
     Sample s = {};
@@ -206,8 +200,7 @@ void taskAcq(void*) {
       s.t[i] = ds.getTempC(dsAddr[i]);
     if (dsCount >= 6) s.t_out = ds.getTempC(dsAddr[5]);   // 6th probe = outside
 
-    if (isnan(hCached) || (s.ts_ms / 1000) % 5 == 0) hCached = dht.readHumidity();
-    s.h = hCached;
+    s.h = dht.readHumidity();
     float raw = scale.get_units(1);
     s.w = isnan(raw) ? NAN : raw;
 
