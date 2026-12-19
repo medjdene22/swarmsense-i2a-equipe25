@@ -25,15 +25,16 @@ per team decision) — `docs/07_...md` is the submission checklist.
      down; broker down 12 s: 251 published, 180 refused, 6 reconnects;
      Fog 179/179 after);
    - `esp32_live_capture.sh`: the Wokwi node connected over TLS to the
-     deployed broker, applied retained OTA (`sample_ms=100`) and
-     published `edge/sensors`, seen by the capture client. Its first
-     60-sample verdict did not occur within Wokwi's **5-minute free
-     session cap** at simulated sensor pacing, so no Fog verdict for a
-     Wokwi-originated window is in the log (emulator runs prove that leg).
-     Bugs fixed on the way: `render_config_h.py` spliced from the
-     commented template example (now line-start anchored),
-     `mqtt_capture.py` crashed on paho 2.x `ReasonCode`,
-     `taskAcq` now uses one broadcast DS18B20 conversion.
+     deployed broker, applied retained OTA (`sample_ms=100`, **left
+     retained on the broker for demos**), published `edge/sensors`,
+     computed its first verdict on the node and got the Fog's reply on
+     the same window **379 ms later** [M]. Pacing changes that made the
+     verdict fit inside Wokwi's 5-minute free session: one broadcast
+     DS18B20 conversion, 10-bit resolution (188 ms), DHT22 re-read every
+     5th sample, OTA `sample_ms=100`. Bugs fixed on the way:
+     `render_config_h.py` spliced from the commented template example
+     (now line-start anchored), `mqtt_capture.py` crashed on paho 2.x
+     `ReasonCode`.
 7. **Screenshots**: Cloud and Grafana dashboards in
    `03_Simulation/screenshots/` (2026-12-19, local and deployed server).
    Grafana was broken under Grafana 11.4 (legacy raw-InfluxQL targets
@@ -74,9 +75,11 @@ per team decision) — `docs/07_...md` is the submission checklist.
 
 * The detector is weak: at the deployed operating point about 5 % of alerts
   are true (`docs/03` §4). Do not present accuracy (0.95) as detection quality.
-* The Wokwi ESP32 live run reaches `edge/sensors` but not a first verdict
-  within the free plan's 5-minute session cap at simulated sensor pacing
-  (`docs/03` §5); the emulator proves the Edge-verdict → Fog leg.
+* In Wokwi simulation a verdict takes minutes of wall-clock (60 samples
+  at simulated sensor pacing; ~4–6 min to the first, then one per
+  30 samples) and must fit the free plan's 5-minute session cap
+  (`docs/03` §5). On real hardware the same window is 60 minutes by
+  design (sample = 1 simulated minute).
 * The Node-RED dashboard does not render under headless Chromium
   (socket.io hang); it works in a normal browser (§1 item 7).
 * Training compares a hive with other windows of the same wall-clock hour; the
