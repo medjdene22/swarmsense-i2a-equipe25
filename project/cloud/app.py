@@ -23,18 +23,20 @@ Run (local dev): DATABASE_URL=postgresql+psycopg://... uvicorn app:app --port 80
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 import registry
 import routes_apiaries
+import routes_auth
 import routes_dashboard
 import routes_ingest
 import routes_registry
 import telegram_bot
 from config import settings
 from db import SessionLocal, init_db
+from security import current_user
 from state import DRIFT
 
 # Backwards-compatible re-exports (older scripts referenced app.<name>).
@@ -57,20 +59,80 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="SwarmSense Cloud", version="2.0", lifespan=lifespan)
+
+
+@app.exception_handler(Exception)
+async def unhandled_error(_request: Request, exc: Exception):
+    """Last-resort 500: log the traceback, answer a plain JSON detail (no stack traces leak)."""
+    import traceback
+    traceback.print_exc()
+    from fastapi.responses import JSONResponse
+    return JSONResponse(status_code=500, content={"detail": "internal server error"})
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    if "text/html" in response.headers.get("content-type", ""):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
+app.include_router(routes_auth.router)
 app.include_router(routes_ingest.router)
 app.include_router(routes_dashboard.router)
 app.include_router(routes_registry.router)
 app.include_router(routes_apiaries.router)
 
 
+# --------------------------------------------------------------------- pages
+# One HTML page per area (static/, no build step). When login is enabled,
+# pages other than /login require a session and redirect there.
+PAGES = {"index.html", "alerts.html", "apiaries.html", "models.html", "login.html"}
+
+
+def _page(request: Request, html: str):
+    logged_in = current_user(request) is not None
+    if settings.auth_enabled and html != "login.html" and not logged_in:
+        return RedirectResponse("/login")
+    if settings.auth_enabled and html == "login.html" and logged_in:
+        return RedirectResponse("/")
+    return FileResponse(STATIC_DIR / html)
+
+
 @app.get("/", include_in_schema=False)
-def root():
-    return FileResponse(STATIC_DIR / "index.html")
+@app.get("/overview", include_in_schema=False)
+def overview_page(request: Request):
+    return _page(request, "index.html")
+
+
+@app.get("/alerts", include_in_schema=False)
+def alerts_page(request: Request):
+    return _page(request, "alerts.html")
+
+
+@app.get("/apiaries", include_in_schema=False)
+def apiaries_page(request: Request):
+    return _page(request, "apiaries.html")
+
+
+@app.get("/models", include_in_schema=False)
+def models_page(request: Request):
+    return _page(request, "models.html")
+
+
+@app.get("/login", include_in_schema=False)
+def login_page(request: Request):
+    return _page(request, "login.html")
 
 
 @app.get("/ui", include_in_schema=False)
-def ui():
-    return FileResponse(STATIC_DIR / "index.html")
+def ui_alias(request: Request):
+    """Legacy single-page URL: now the overview page."""
+    return _page(request, "index.html")
 
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

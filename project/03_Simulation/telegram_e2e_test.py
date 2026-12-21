@@ -4,8 +4,8 @@ SwarmSense Cloud E2E test: dashboard API, apiaries, Telegram linking, model regi
 
 Runs the real Cloud (uvicorn) against a LOCAL stub Telegram Bot API server
 (TELEGRAM_API_BASE override), so no real Telegram traffic is needed:
-  T0 cloud starts; writes need the API token
-  T1 UI served at / and /ui; bot status reports configured + username
+  T0 cloud starts; writes/reads need the API token or a login session
+  T1 UI served at / and /ui (after login); bot status reports configured + username
   T2 create apiary -> link_code; assign hives
   T3 telegram "/link <CODE>" from chat 424242 binds the chat (poller)
   T4 an Edge alert message -> sendMessage to the linked chat
@@ -71,10 +71,15 @@ class StubTelegram(BaseHTTPRequestHandler):
             self._reply({})
 
 
+COOKIE = None       # session cookie after login (main sets it; used when token=None)
+
+
 def http(method, url, body=None, token=TOKEN, headers=None):
     hdr = {"Content-Type": "application/json", **(headers or {})}
     if token:
         hdr["X-API-Key"] = token
+    elif COOKIE:
+        hdr["Cookie"] = COOKIE
     req = urllib.request.Request(url, method=method,
                                  data=json.dumps(body).encode() if body is not None else None,
                                  headers=hdr)
@@ -133,6 +138,8 @@ def main():
            "TELEGRAM_BOT_TOKEN": "test-token-not-real",
            "TELEGRAM_API_BASE": f"http://127.0.0.1:{stub_port}",
            "TELEGRAM_POLL_INTERVAL_S": "1", "CLOUD_API_TOKEN": TOKEN,
+           "CLOUD_ADMIN_USER": "admin", "CLOUD_ADMIN_PASSWORD": "test-admin-pass",
+           "CLOUD_LOGIN_LOCKOUT_S": "2",
            "MODEL_DIR": model_dir}
     cloud = subprocess.Popen([sys.executable, "-m", "uvicorn", "app:app", "--host", "127.0.0.1",
                               "--port", str(cloud_port)],
@@ -146,17 +153,36 @@ def main():
             print(open(os.path.join(tmp, "cloud.log")).read()[-2000:])
             return 1
         st, _ = http("POST", f"{base}/api/apiaries", {"name": "x"}, token=None)
-        check("T0 write without token -> 401", st == 401, f"status={st}")
+        st_ov, _ = http("GET", f"{base}/api/overview", token=None)
+        wrong = [http("POST", f"{base}/api/auth/login",
+                      {"username": "admin", "password": "wrong"}, token=None)[0] for _ in range(5)]
+        st_lock, _ = http("POST", f"{base}/api/auth/login",
+                          {"username": "admin", "password": "test-admin-pass"}, token=None)
+        check("T0 write/overview without credentials -> 401, login throttled after 5 failures -> 429",
+              st == 401 and st_ov == 401 and wrong == [401] * 5 and st_lock == 429,
+              f"write={st} overview={st_ov} wrong={wrong} locked={st_lock}")
+        time.sleep(3)   # lockout (2 s in this test's env) expires
+        # login with user/password: the session cookie covers the rest of the test
+        global COOKIE
+        import http.cookiejar as cookiejar
+        jar = cookiejar.CookieJar()
+        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+        login_req = urllib.request.Request(
+            f"{base}/api/auth/login", method="POST",
+            data=json.dumps({"username": "admin", "password": "test-admin-pass"}).encode(),
+            headers={"Content-Type": "application/json"})
+        opener.open(login_req, timeout=5).read()
+        COOKIE = "; ".join(f"{c.name}={c.value}" for c in jar)
 
         st, body = http("GET", f"{base}/api/telegram/status", token=None)
         check("T1 bot status configured + username",
               body.get("configured") and body.get("bot_username") == "SwarmSense_Bot", str(body))
         st, html = http("GET", f"{base}/ui", token=None)
         st2, html2 = http("GET", f"{base}/", token=None)
-        check("T1 dashboard served at /ui and /",
+        check("T1 dashboard served at /ui and / (after login)",
               st == 200 and st2 == 200 and "SwarmSense" in html and "SwarmSense" in html2)
         st, ov = http("GET", f"{base}/api/overview", token=None)
-        check("T1 overview is public and reports the bot and model v1",
+        check("T1 overview (after login) reports the bot and model v1",
               st == 200 and ov.get("bot", {}).get("configured") and ov.get("model", {}).get("version") == "v1",
               str(ov)[:200])
 
@@ -205,7 +231,7 @@ def main():
         time.sleep(3)
         check("T6 normal window sends nothing", len(StubTelegram.sent) == n0)
         st, alerts = http("GET", f"{base}/api/alerts", token=None)
-        check("T6 alert log is public and lists both alerts",
+        check("T6 alert log (after login) lists both alerts",
               st == 200 and len(alerts.get("alerts", [])) == 2, str(alerts)[:200])
 
         StubTelegram.updates.append({"update_id": 102, "message": {

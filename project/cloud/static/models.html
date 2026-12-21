@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwarmSense Cloud — Models</title>
+<link rel="stylesheet" href="/static/assets/app.css">
+</head>
+<body>
+<header id="app-header"></header>
+
+<main>
+  <section class="card">
+    <h2>Fog model registry</h2>
+    <p class="muted" style="margin:10px 0">
+      Publish a model trained by <code>ia/train_fog_model.py</code>. The Fog pulls the newest version
+      within a minute and hot-reloads it.</p>
+    <div class="row">
+      <input id="model-file" type="file" accept=".joblib">
+      <input id="model-version" type="text" placeholder="version (optional, e.g. v3)">
+      <button id="upload-model">Publish model</button>
+      <span class="msg" id="model-msg"></span>
+    </div>
+    <div id="models" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card">
+    <h2>Drift monitor</h2>
+    <div id="drift"><p class="muted">Loading…</p></div>
+  </section>
+</main>
+
+<script src="/static/assets/common.js"></script>
+<script src="/static/assets/models.js"></script>
+</body>
+</html>

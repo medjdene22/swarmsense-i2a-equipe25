@@ -1,26 +1,37 @@
-# Cloud dashboard, Telegram alerts and remote access (2026-12-18)
+# Cloud dashboard, Telegram alerts and remote access (2026-12-18, updated 2026-12-21)
 
-## 1. Cloud dashboard (`cloud/static/index.html`, served at `/` and `/ui`)
+## 1. Cloud dashboard (multi-page, `cloud/static/`, login-protected)
 
-One HTML file, no build step. The FastAPI app serves it and the read
-endpoints it needs:
+Separate pages, no build step, shared assets (`assets/app.css`,
+`assets/common.js`): `/` Overview, `/alerts`, `/apiaries`, `/models`,
+`/login` (`/ui` remains as an alias of `/`). The FastAPI app serves them
+and the read endpoints they need:
 
 | Endpoint | Content | Access |
 |---|---|---|
-| `GET /api/overview` | hives, apiaries, measurements and alerts in 24 h, current model version, Fog heartbeat (spool, model hash and version, alert threshold), bot, drift | public |
-| `GET /api/hives` | every hive with its latest Edge/Fog verdict | public |
-| `GET /api/hives/{key}/series` | last N heartbeats and verdicts of one hive | public |
-| `GET /api/alerts` | alert log (newest first) | public |
-| `GET /api/model/versions` | model registry | public |
-| `GET /api/drift` | hives flagged by the drift monitor | public |
-| `POST /api/measurements`, `/api/ping`, `/api/fog/status`, `/api/model`, apiary endpoints | writes | `X-API-Key` |
+| `GET /api/overview` | hives, apiaries, measurements and alerts in 24 h, current model version, Fog heartbeat (spool, model hash and version, alert threshold), bot, drift | login/token when enabled |
+| `GET /api/hives` | every hive with its latest Edge/Fog verdict | login/token when enabled |
+| `GET /api/hives/{key}/series` | last N heartbeats and verdicts of one hive | login/token when enabled |
+| `GET /api/alerts` | alert log (newest first) | login/token when enabled |
+| `GET /api/model/versions` | model registry | login/token when enabled |
+| `GET /api/drift` | hives flagged by the drift monitor | login/token when enabled |
+| `POST /api/measurements`, `/api/ping`, `/api/fog/status`, `/api/model`, apiary endpoints | writes | `X-API-Key` **or** login session |
 
-The page shows status pills (Fog online/offline with spool and model, Telegram,
-drift), KPI tiles, a hive picker with four charts (weight, brood-nest and
-outside temperature, humidity, Fog score with the alert-threshold line) and
-vertical markers where the Fog alerted, the alert feed, and — once the API
-token is entered — apiaries with hive assignment and Telegram links, and the
-model registry with an upload form. All dynamic text is escaped.
+**Login (added 2026-12-21):** `POST /api/auth/login` with
+`{username, password}` (env `CLOUD_ADMIN_USER` + `CLOUD_ADMIN_PASSWORD[_HASH]`,
+PBKDF2-hashed preferred) sets an httpOnly session cookie (12 h); failed
+attempts are throttled per IP (429 after 5). Enabled only when an admin
+password is configured — `deploy/deploy.sh` generates/appends one in the
+server `.env`. With login disabled, reads stay public and writes follow
+the old token-only rule (local dev). The Fog keeps using `X-API-Key`.
+
+The Overview page shows status pills (Fog online/offline with spool and
+model, Telegram, drift), KPI tiles, a hive picker with four charts
+(weight, brood-nest and outside temperature, humidity, Fog score with the
+alert-threshold line; hover crosshair/tooltip, legend toggles) and
+vertical markers where the Fog alerted, plus the latest-alerts preview.
+Apiaries (hive assignment, Telegram links) and the model registry with
+upload live on their own pages. All dynamic text is escaped.
 
 ## 2. Model registry and Fog update
 

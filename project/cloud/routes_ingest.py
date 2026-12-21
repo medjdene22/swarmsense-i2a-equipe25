@@ -11,20 +11,20 @@ from drift import FEATURE_NAMES
 from helpers import VERDICT_TOPIC_SUFFIX, alert_of, get_hive
 from models import Hive, Measurement
 from schemas import MeasurementIn
-from security import require_token
+from security import require_auth
 from state import DRIFT, FOG_STATUS
 
 router = APIRouter(tags=["ingest"])
 
 
-@router.post("/api/ping", dependencies=[Depends(require_token)])
+@router.post("/api/ping", dependencies=[Depends(require_auth)])
 def ping(db: Session = Depends(get_db)):
     """Latency probe: the full request path (auth + database round trip), nothing stored."""
     db.execute(select(1))
     return {"ok": True}
 
 
-@router.post("/api/measurements", dependencies=[Depends(require_token)])
+@router.post("/api/measurements", dependencies=[Depends(require_auth)])
 def ingest(body: MeasurementIn, db: Session = Depends(get_db)):
     hive = get_hive(db, body.hive_key, create=True)
     hive.last_seen_at = datetime.now(timezone.utc)
@@ -46,7 +46,7 @@ def ingest(body: MeasurementIn, db: Session = Depends(get_db)):
     return {"ok": True, "measurement_id": measurement.id, "hive_id": hive.id}
 
 
-@router.get("/api/measurements", dependencies=[Depends(require_token)])
+@router.get("/api/measurements", dependencies=[Depends(require_auth)])
 def recent_measurements(hive_key: str | None = None, limit: int = Query(20, ge=1, le=200),
                         db: Session = Depends(get_db)):
     q = select(Measurement).join(Hive).order_by(Measurement.observed_at.desc()).limit(limit)
@@ -59,7 +59,7 @@ def recent_measurements(hive_key: str | None = None, limit: int = Query(20, ge=1
          "received_at": m.received_at} for m in rows]}
 
 
-@router.post("/api/fog/status", dependencies=[Depends(require_token)])
+@router.post("/api/fog/status", dependencies=[Depends(require_auth)])
 def fog_status(body: dict):
     FOG_STATUS.update(body)
     return {"ok": True}

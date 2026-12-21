@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwarmSense Cloud — Log in</title>
+<link rel="stylesheet" href="/static/assets/app.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/">🐝 SwarmSense <small>swarm-warning dashboard</small></a>
+</header>
+
+<main class="login-wrap">
+  <section class="card">
+    <h2>Log in</h2>
+    <form id="login-form">
+      <label>Username <input id="username" type="text" autocomplete="username"></label>
+      <label>Password <input id="password" type="password" autocomplete="current-password"></label>
+      <button type="submit">Log in</button>
+      <span class="msg" id="login-msg"></span>
+    </form>
+    <p class="muted" id="login-note" style="margin-top:14px">
+      Machine clients (the Fog, scripts) keep using the <code>X-API-Key</code> header —
+      paste the API token here instead of a password if that is how you were given access.</p>
+    <label style="display:grid;gap:4px;font-size:13px;color:var(--muted);margin-top:10px">
+      API token (alternative)
+      <input id="api-token" type="password" placeholder="X-API-Key token">
+    </label>
+  </section>
+</main>
+
+<script src="/static/assets/common.js"></script>
+<script src="/static/assets/login.js"></script>
+</body>
+</html>

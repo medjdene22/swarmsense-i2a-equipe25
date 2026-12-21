@@ -21,3 +21,8 @@ class HiveAssignIn(BaseModel):
 
 class UnlinkIn(BaseModel):
     chat_id: int
+
+
+class LoginIn(BaseModel):
+    username: str = Field(min_length=1)
+    password: str = Field(min_length=1)

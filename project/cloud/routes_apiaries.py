@@ -10,9 +10,9 @@ from db import get_db
 from helpers import apiary_counts, get_apiary_or_404, get_hive
 from models import AlertLog, Apiary, Hive, TelegramLink
 from schemas import ApiaryIn, HiveAssignIn, UnlinkIn
-from security import require_token
+from security import require_auth
 
-router = APIRouter(tags=["apiaries"], dependencies=[Depends(require_token)])
+router = APIRouter(tags=["apiaries"], dependencies=[Depends(require_auth)])
 
 
 @router.post("/api/apiaries")

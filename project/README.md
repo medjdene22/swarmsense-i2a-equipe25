@@ -116,7 +116,7 @@ secrets, certificates, start; later `--update`). Procedure and requirements:
 
 | Service | Public address | Access |
 |---|---|---|
-| Cloud dashboard + API | http://ssh.alpha.openscaler.net:9484 | read endpoints open, writes need `X-API-Key` |
+| Cloud dashboard + API | http://ssh.alpha.openscaler.net:9484 | login required (admin user/pass in the server `.env`); Fog/scripts keep `X-API-Key` |
 | Grafana | http://ssh.alpha.openscaler.net:9131 | view-only, no login |
 | Node-RED dashboard | http://ssh.alpha.openscaler.net:9437/ui | open |
 | MQTT over TLS | `ssl://ssh.alpha.openscaler.net:9521` | accounts + topic ACL, private CA `deploy/secrets/ca.crt` |

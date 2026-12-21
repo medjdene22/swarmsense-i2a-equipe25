@@ -47,20 +47,49 @@ def register_bundled(session, model_dir):
                          metrics={"source": "bundled with the repository"})
 
 
+def _free_target(model_dir, name):
+    """First free path for `name` in model_dir: a published file is never
+    overwritten, a second upload with the same name gets -2, -3, ..."""
+    stem, target, n = name[:-len(".joblib")], os.path.join(model_dir, name), 1
+    while os.path.exists(target):
+        n += 1
+        target = os.path.join(model_dir, f"{stem}-{n}.joblib")
+    return target
+
+
 def save_upload(model_dir, filename, data):
-    """Store an uploaded model; returns the stored file name. A published file
-    is never overwritten: a second upload with the same name gets -2, -3, ..."""
+    """Store an uploaded model (bytes); returns the stored file name."""
     name = os.path.basename(filename or "")
     if not name.endswith(".joblib"):
         raise ValueError("the model file must be named *.joblib")
     if len(data) > MAX_UPLOAD_BYTES:
         raise ValueError("model file larger than 50 MB")
-    stem, target, n = name[:-len(".joblib")], os.path.join(model_dir, name), 1
-    while os.path.exists(target):
-        n += 1
-        target = os.path.join(model_dir, f"{stem}-{n}.joblib")
+    target = _free_target(model_dir, name)
     with open(target, "wb") as f:
         f.write(data)
+    return os.path.basename(target)
+
+
+async def save_upload_stream(model_dir, filename, chunks):
+    """Store an uploaded model streamed in chunks, enforcing the size cap
+    without holding the whole file in memory. A partial file is removed.
+    `chunks` is an async iterable of bytes (e.g. UploadFile.read slices)."""
+    name = os.path.basename(filename or "")
+    if not name.endswith(".joblib"):
+        raise ValueError("the model file must be named *.joblib")
+    target = _free_target(model_dir, name)
+    total = 0
+    try:
+        with open(target, "wb") as f:
+            async for chunk in chunks:
+                total += len(chunk)
+                if total > MAX_UPLOAD_BYTES:
+                    raise ValueError("model file larger than 50 MB")
+                f.write(chunk)
+    except BaseException:
+        if os.path.exists(target):
+            os.remove(target)
+        raise
     return os.path.basename(target)
 
 

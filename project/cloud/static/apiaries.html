@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwarmSense Cloud — Apiaries</title>
+<link rel="stylesheet" href="/static/assets/app.css">
+</head>
+<body>
+<header id="app-header"></header>
+
+<main>
+  <section class="card">
+    <h2>Apiaries and Telegram links</h2>
+    <div class="row" style="margin:10px 0">
+      <input id="new-apiary" type="text" placeholder="New apiary name">
+      <button id="create-apiary">Create apiary</button>
+      <span class="msg" id="apiary-msg"></span>
+    </div>
+    <div id="apiaries"><p class="muted">Loading…</p></div>
+    <p class="muted" style="margin-top:12px">
+      Link a Telegram chat: create an apiary here, send <code>/link CODE</code> to the bot
+      with the code shown above, then assign hives to the apiary.</p>
+  </section>
+</main>
+
+<script src="/static/assets/common.js"></script>
+<script src="/static/assets/apiaries.js"></script>
+</body>
+</html>

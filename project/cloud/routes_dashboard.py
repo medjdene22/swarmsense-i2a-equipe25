@@ -11,9 +11,11 @@ import telegram_bot
 from db import get_db
 from helpers import count_rows, verdict_view
 from models import AlertLog, Apiary, Hive, Measurement
+from security import require_read_auth
 from state import DRIFT, FOG_STATUS, REFERENCE
 
-router = APIRouter(tags=["dashboard"])
+router = APIRouter(tags=["dashboard"])  # health (public)
+protected = APIRouter(dependencies=[Depends(require_read_auth)])  # everything below needs login or token
 
 
 @router.get("/health")
@@ -22,7 +24,7 @@ def health(db: Session = Depends(get_db)):
     return {"status": "ok", "db": "ok"}
 
 
-@router.get("/api/stats")
+@protected.get("/api/stats")
 def stats(db: Session = Depends(get_db)):
     return {
         "measurements": count_rows(db, Measurement),
@@ -33,7 +35,7 @@ def stats(db: Session = Depends(get_db)):
     }
 
 
-@router.get("/api/overview")
+@protected.get("/api/overview")
 def overview(db: Session = Depends(get_db)):
     now = datetime.now(timezone.utc)
     since = now - timedelta(hours=24)
@@ -61,7 +63,7 @@ def overview(db: Session = Depends(get_db)):
     }
 
 
-@router.get("/api/hives")
+@protected.get("/api/hives")
 def hives(db: Session = Depends(get_db)):
     latest = {}                       # hive id -> newest verdict measurement
     verdicts = (select(Measurement).where(Measurement.topic.like("%/edge/verdict"))
@@ -75,7 +77,7 @@ def hives(db: Session = Depends(get_db)):
         for h in db.execute(select(Hive).order_by(Hive.hive_key)).scalars().all()]}
 
 
-@router.get("/api/hives/{hive_key}/series")
+@protected.get("/api/hives/{hive_key}/series")
 def hive_series(hive_key: str, limit: int = Query(300, ge=2, le=2000),
                 db: Session = Depends(get_db)):
     if db.scalar(select(Hive.id).filter_by(hive_key=hive_key)) is None:
@@ -100,7 +102,7 @@ def hive_series(hive_key: str, limit: int = Query(300, ge=2, le=2000),
     return {"hive_key": hive_key, "sensors": sensors, "verdicts": verdicts}
 
 
-@router.get("/api/alerts")
+@protected.get("/api/alerts")
 def alerts(limit: int = Query(50, ge=1, le=500), db: Session = Depends(get_db)):
     rows = db.execute(
         select(AlertLog).order_by(AlertLog.created_at.desc()).limit(limit)).scalars().all()
@@ -111,12 +113,15 @@ def alerts(limit: int = Query(50, ge=1, le=500), db: Session = Depends(get_db)):
          "apiary": a.apiary.name if a.apiary else None} for a in rows]}
 
 
-@router.get("/api/drift")
+@protected.get("/api/drift")
 def drift():
     return DRIFT.status()
 
 
-@router.get("/api/telegram/status")
+@protected.get("/api/telegram/status")
 def telegram_status():
     return {"configured": bool(telegram_bot.BOT_TOKEN),
             "bot_username": telegram_bot.bot_username()}
+
+
+router.include_router(protected)

@@ -269,8 +269,9 @@ def stop(proc):
 
 
 # ---------------------------------------------------------------- Phase B
-def fog_version(base):
-    return http("GET", f"{base}/api/overview")[1].get("fog", {}).get("status", {}).get("model_version")
+def fog_version(base, token=None):
+    hdr = {"X-API-Key": token} if token else None
+    return http("GET", f"{base}/api/overview", headers=hdr)[1].get("fog", {}).get("status", {}).get("model_version")
 
 
 def model_update_check(phase, base, token, timeout, fog_log=None):
@@ -289,7 +290,7 @@ def model_update_check(phase, base, token, timeout, fog_log=None):
     check(phase, f"{phase}0 model published to the registry", st == 200 and body.get("version"),
           f"status={st} version={body.get('version')}")
     version = body.get("version")
-    ok = bool(version) and wait_until(lambda: fog_version(base) == version, timeout, "Fog hot reload")
+    ok = bool(version) and wait_until(lambda: fog_version(base, token) == version, timeout, "Fog hot reload")
     check(phase, f"{phase}1 Fog pulled the new model and hot-reloaded it (model_version={version})", ok,
           f"waited up to {timeout}s")
     if fog_log:
@@ -298,7 +299,7 @@ def model_update_check(phase, base, token, timeout, fog_log=None):
         check(phase, f"{phase}2 Fog log: 'model reloaded from cloud'", ok_log)
     st, body = upload_model(base, token, trained, "model_fog.joblib")
     final = body.get("version")
-    ok = bool(final) and wait_until(lambda: fog_version(base) == final, timeout, "trained model back")
+    ok = bool(final) and wait_until(lambda: fog_version(base, token) == final, timeout, "trained model back")
     check(phase, f"{phase}3 trained model published again; the Fog runs it (model_version={final})", ok)
 
 
@@ -349,11 +350,11 @@ def phase_b(tmp, args, broker, mqtt_port, local=True):
             check("B", "B0 fog connects to the broker", ready)
 
         def cloud_verdicts():
-            hives = http("GET", f"{base}/api/hives")[1].get("hives", [])
-            return sum(len(http("GET", f"{base}/api/hives/{h['hive_key']}/series?limit=2000")[1]
+            hives = http("GET", f"{base}/api/hives", headers={"X-API-Key": token})[1].get("hives", [])
+            return sum(len(http("GET", f"{base}/api/hives/{h['hive_key']}/series?limit=2000", headers={"X-API-Key": token})[1]
                             .get("verdicts", [])) for h in hives if h["hive_key"].startswith(prefix))
         check("B", "B0 the run's hives are visible in the Cloud", wait_until(
-            lambda: any(h["hive_key"] == f"{prefix}probe" for h in http("GET", f"{base}/api/hives")[1].get("hives", [])),
+            lambda: any(h["hive_key"] == f"{prefix}probe" for h in http("GET", f"{base}/api/hives", headers={"X-API-Key": token})[1].get("hives", [])),
             30, "probe hive"), "hive key prefix: " + prefix)
 
         rc, stats, out = run_emulator(broker, mqtt_port, user, pw, 12, args.tls, args.ca, prefix)
@@ -384,7 +385,7 @@ def phase_b(tmp, args, broker, mqtt_port, local=True):
                   f"cloud measurements +{n1 - n0} for {stats2.get('sent')} message(s) sent during the outage")
 
         model_update_check("B", base, token, 90 if local else 150, fog_log if local else None)
-        ov = http("GET", f"{base}/api/overview")[1]
+        ov = http("GET", f"{base}/api/overview", headers={"X-API-Key": token})[1]
         check("B", "B5 Fog heartbeat reaches the Cloud", ov.get("fog", {}).get("online") is True,
               f"spool_pending={ov.get('fog', {}).get('status', {}).get('spool_pending')}")
     finally:

@@ -90,6 +90,9 @@ POSTGRES_USER=swarmsense
 POSTGRES_PASSWORD=$(rand)
 POSTGRES_DB=swarmsense
 CLOUD_API_TOKEN=$(rand)
+CLOUD_ADMIN_USER=admin
+CLOUD_ADMIN_PASSWORD=$(rand)
+CLOUD_COOKIE_SECURE=0
 GRAFANA_ADMIN_USER=admin
 GRAFANA_ADMIN_PASSWORD=$(rand)
 NODERED_ADMIN_USER=admin
@@ -104,6 +107,13 @@ REMOTE
   printf 'TELEGRAM_BOT_TOKEN=%s\n' "$tg_token" | "${SSH[@]}" "cat >> '$REMOTE_DIR/.env'"
   if [ -n "$tg_token" ]; then echo "Telegram bot token copied"; \
   else echo "no local TELEGRAM_BOT_TOKEN: the bot stays disabled (add it to the server .env)"; fi
+fi
+
+# Web-UI login (added 2026-12-21): existing servers get an admin password
+# appended once; the value lives only in the server .env (mode 600).
+if ! "${SSH[@]}" "grep -q '^CLOUD_ADMIN_PASSWORD=.' '$REMOTE_DIR/.env'"; then
+  echo "== web-UI login not configured yet: appending CLOUD_ADMIN_* to the server .env"
+  "${SSH[@]}" "printf 'CLOUD_ADMIN_USER=admin\nCLOUD_ADMIN_PASSWORD=%s\nCLOUD_COOKIE_SECURE=0\n' \"\$(openssl rand -hex 18)\" >> '$REMOTE_DIR/.env'"
 fi
 
 if ! "${SSH[@]}" "test -f '$REMOTE_DIR/secrets/mosquitto/ca.crt'"; then
