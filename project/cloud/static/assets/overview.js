@@ -1,28 +1,27 @@
-// Overview page: KPIs, status pills, hive picker + charts, latest alerts.
-let lastUpdate = null, threshold = null;      // Fog alert threshold, from the Fog heartbeat
+// Overview page: KPIs (incl. Fog status), hive picker + charts, latest alerts.
+let threshold = null;      // Fog alert threshold, from the Fog heartbeat
 let currentHive = null;
 const hiddenSeries = {};                      // chart title -> Set of hidden series indexes
 let chartState = [];                          // geometry+data of the charts on screen (for hover)
 
 async function refreshOverview() {
   const o = await api('/api/overview');
-  lastUpdate = Date.now();
   threshold = o.fog_rule?.threshold ?? o.fog_rule?.threshold_bundled ?? null;
+  const fog = o.fog || {};
   if ($('kpis')) $('kpis').innerHTML = [
     ['Hives', o.hives], ['Apiaries', o.apiaries],
     ['Measurements (24 h)', o.measurements_24h], ['Alerts (24 h)', o.alerts_24h],
+    ['Fog', fog.online ? 'Online' : 'Offline'],
     ['Model', o.model ? esc(o.model.version) : 'none'],
   ].map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
 
-  const fog = o.fog || {};
-  const pill = (cls, text) => `<span class="pill ${cls}">${text}</span>`;
-  const pills = $('pills');
-  if (pills) pills.innerHTML =
-    (fog.online ? pill('ok', `Fog online · spool ${Number(fog.status?.spool_pending) || 0} · model ${esc(fog.status?.model_sha ?? '?')}${fog.status?.model_version ? ' (' + esc(fog.status.model_version) + ')' : ''}`)
-                : pill('bad', 'Fog offline')) +
-    pill(o.bot.configured ? 'ok' : 'warn', o.bot.configured ? 'Telegram @' + esc(o.bot.bot_username || '?') : 'Telegram off') +
-    (o.drift.flagged.length ? pill('warn', `Drift: ${o.drift.flagged.map(esc).join(', ')}`) : pill('', o.drift.enabled ? 'No drift' : 'Drift monitor off')) +
-    pill('', `updated <span id="upd"></span>`);
+  // header status dot (details on hover; the KPI tile above carries the text)
+  const dot = $('fog-dot');
+  if (dot) {
+    dot.hidden = false;
+    dot.classList.toggle('on', !!fog.online);
+    dot.title = fog.online ? 'Fog online' : 'Fog offline';
+  }
 
   // hive picker: keep the selection, default to hive-001 when present
   const sel = $('hive'), current = sel.value;
@@ -196,4 +195,3 @@ async function tick() {
   }
 }
 initShell('/').then(() => { tick(); setInterval(tick, 5000); });
-setInterval(() => { if (lastUpdate) $('upd') && ($('upd').textContent = Math.round((Date.now() - lastUpdate) / 1000) + ' s ago'); }, 1000);

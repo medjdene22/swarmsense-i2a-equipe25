@@ -21,7 +21,7 @@ async function api(path, opts = {}) {
 
 const NAV = [['/', 'Overview'], ['/alerts', 'Alerts'], ['/apiaries', 'Apiaries'], ['/models', 'Models']];
 
-// Fill the page header (brand, nav, status pills placeholder, user/logout) and
+// Fill the page header (brand, nav, fog status dot, user/logout) and
 // enforce login: when the server requires it and there is no session, go to
 // /login. Returns the /api/auth/me payload (auth_enabled false = open dev mode).
 async function initShell(activePath) {
@@ -32,16 +32,18 @@ async function initShell(activePath) {
     return me;
   }
   const links = NAV.map(([href, label]) =>
-    `<a href="${href}" class="${href === activePath ? 'active' : ''}">${label}</a>`).join('');
+    `<a href="${href}" class="${href === activePath ? 'active' : ''}"${href === activePath ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   const userbox = me.user
     ? `<span class="muted">${esc(me.user)}</span><button class="ghost" id="logout">Log out</button>`
     : me.auth_enabled ? `<a href="/login">Log in</a>` : `<span class="muted">open dev mode</span>`;
   const header = $('app-header');
   if (header) header.innerHTML =
-    `<a class="brand" href="/">🐝 SwarmSense <small>swarm-warning dashboard</small></a>
+    `<a class="brand" href="/"><span class="logo">🐝</span>SwarmSense</a>
      <nav class="nav">${links}</nav>
-     <div class="pills" id="pills"></div>
-     <div class="userbox" id="userbox">${userbox}</div>`;
+     <div class="head-right">
+       <span id="fog-dot" class="fog-dot" title="Fog status" hidden></span>
+       <div class="userbox" id="userbox">${userbox}</div>
+     </div>`;
   const btn = $('logout');
   if (btn) btn.onclick = async () => {
     await api('/api/auth/logout', {method: 'POST'}).catch(() => {});

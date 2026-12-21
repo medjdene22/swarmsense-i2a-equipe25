@@ -16,14 +16,18 @@ header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; ju
 #error-banner { display: none; background: var(--bad); color: #fff; border-radius: 10px;
                 padding: 10px 14px; margin-bottom: 14px; font-size: 14px; }
 #error-banner.show { display: block; }
-.brand { font-size: 20px; font-weight: 700; letter-spacing: .2px; color: var(--ink); text-decoration: none; }
-.brand small { color: var(--muted); font-weight: 400; margin-left: 8px; }
+.brand { font-size: 20px; font-weight: 700; letter-spacing: .2px; color: var(--ink); text-decoration: none;
+         display: inline-flex; align-items: center; gap: 10px; }
+.brand .logo { display: inline-grid; place-items: center; width: 36px; height: 36px; font-size: 19px;
+               background: var(--accent); border-radius: 10px; }
+.head-right { display: flex; align-items: center; gap: 14px; margin-left: auto; }
+.fog-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--bad); flex: none; }
+.fog-dot.on { background: var(--ok); }
 .nav { display: flex; gap: 6px; }
 .nav a { padding: 6px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; }
 .nav a:hover { background: var(--bg); }
 .nav a.active { background: var(--accent); color: #fff; }
 .userbox { display: flex; gap: 10px; align-items: center; font-size: 14px; }
-.pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .pill { padding: 4px 11px; border-radius: 999px; font-size: 13px; background: var(--bg);
         border: 1px solid var(--line); color: var(--muted); }
 .pill.ok { color: var(--ok); border-color: var(--ok); }
