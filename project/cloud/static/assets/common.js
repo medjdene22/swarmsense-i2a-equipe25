@@ -1,7 +1,6 @@
 // SwarmSense Cloud UI — shared helpers + shell (header/nav/auth guard).
 // Every page includes this first, then its own page script.
 const $ = id => document.getElementById(id);
-const token = () => localStorage.getItem('swarm_token') || '';   // dev-mode API token (optional)
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;',
                                                                '"': '&quot;', "'": '&#39;'}[c]));
 const fmt = (v, d = 2) => v == null ? '–' : Number(v).toFixed(d);
@@ -12,7 +11,6 @@ const when = t => new Date(t).toLocaleString();
 
 async function api(path, opts = {}) {
   const headers = {...(opts.headers || {})};
-  if (token()) headers['X-API-Key'] = token();       // session cookie goes along automatically
   if (opts.body && !(opts.body instanceof FormData) && !headers['Content-Type'])
     headers['Content-Type'] = 'application/json';   // fetch defaults string bodies to text/plain
   const r = await fetch(path, {...opts, headers, credentials: 'same-origin'});

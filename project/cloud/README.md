@@ -197,10 +197,10 @@ alias of `/`:
   hive, unlink a chat, delete).
 * `/models` — model registry (publish a `.joblib` with an optional
   version, list versions) and the drift-monitor status.
-* `/login` — username/password (or the dev API token).
-Writes from the pages go through the login session cookie; when login is
-disabled the pages still work and accept the legacy `X-API-Key` token from
-local storage.
+* `/login` — username/password.
+Writes from the pages go through the login session cookie only (the
+`X-API-Key` token remains available to machine clients — the Fog, scripts —
+over the API, never through the UI).
 
 ## Model registry
 
