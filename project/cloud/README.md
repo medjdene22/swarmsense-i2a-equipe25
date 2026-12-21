@@ -6,16 +6,21 @@ from, watches for feature drift and runs the Telegram bot.
 
 | File | Content |
 |---|---|
-| `app.py` | the API, the ingest, the dashboard routes |
+| `app.py` | application assembly only: lifespan, routers, dashboard page |
+| `config.py` | every setting, read from the environment (`Settings.from_env`) |
+| `state.py` | in-memory Fog heartbeat store + drift monitor instance |
+| `routes_ingest.py` | `POST /api/measurements`, `GET /api/measurements`, `POST /api/ping`, `POST /api/fog/status` |
+| `routes_dashboard.py` | public reads: health, stats, overview, hives, series, alerts, drift, bot status |
+| `routes_registry.py` | model versions, latest artifact (Fog pull), upload |
+| `routes_apiaries.py` | apiaries, hive assignment, Telegram links (all token-protected) |
+| `helpers.py` | shared hive/apiary lookups, counts, verdict view, alert rule |
+| `schemas.py` / `security.py` | request bodies / `X-API-Key` check |
 | `models.py` | SQLAlchemy 2.0 data model; the schema is created from it at start |
 | `db.py` | engine and sessions (`DATABASE_URL`, PostgreSQL only, no SQLite fallback) |
-| `registry.py` | model registry: first start, upload, newest version |
+| `registry.py` | model registry files: register, save upload, newest version |
 | `drift.py` | drift monitor |
 | `telegram_bot.py` | bot poller and alert worker (standard library only) |
 | `static/index.html` | the dashboard: one page of vanilla JavaScript, no build step |
-
-(`ui.py` is an earlier per-apiary page: nothing imports it and the Docker
-image does not copy it.)
 
 ## Run
 

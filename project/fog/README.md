@@ -39,9 +39,12 @@ calendar hive-month, out of fold on non-test hives):
 | File | Content |
 |---|---|
 | `config.py` | every setting, read from the environment |
-| `model.py` | model bundle, feature parsing, peer deviations, scoring, hot reload from the Cloud registry |
+| `protocol.py` | wire translation: device payload → Cloud envelope / InfluxDB lines (pure functions) |
+| `model.py` | model bundle, feature parsing, peer deviations, scoring |
 | `spool.py` | SQLite store-and-forward (bounded) |
-| `service.py` | MQTT loops: ingest, scoring, forwarding to Cloud and InfluxDB, heartbeat, model pull, OTA |
+| `cloud_client.py` | Fog → Cloud HTTP: measurements, health, Fog status, model pull |
+| `forwarder.py` | spool drain thread: Cloud posts + InfluxDB writes, retry/back-off |
+| `service.py` | the `Fog` coordinator: MQTT ingest/scoring, heartbeat, model poll/swap, lifecycle |
 
 Environment variables:
 

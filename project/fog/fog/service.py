@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""SwarmSense fog service (Docker container).
+"""SwarmSense fog service (Docker container) — the coordinator.
 
 Roles (spec 4.1, Fog layer):
   * subscribe to the Edge over MQTT (TEAM_PREFIX/edge/#)
-  * run the Fog model on every Edge window (peer-relative fusion)
-  * keep every message in SQLite until the Cloud has accepted it (store-and-forward)
-  * forward measurements and verdicts to the Cloud over REST
+  * run the Fog model on every Edge window (peer-relative fusion, model.py)
+  * keep every message in SQLite until the Cloud has accepted it (spool.py),
+    drained by the forwarder thread (forwarder.py) over HTTP (cloud_client.py)
   * publish verdicts and a status heartbeat, and apply the Cloud's model updates
 
-Message contract: `edge/verdict` carries the 8 window features (`f`) and is
-scored. Other messages (telemetry heartbeat, alerts) are forwarded and charted
-only. Nothing is scored that does not carry the training features.
+Message contract: `edge/verdict` carries the 8 window features (`f`, see
+model.py) and is scored. Other messages (telemetry heartbeat, alerts) are
+forwarded and charted only. Nothing is scored that does not carry the
+training features. Wire translation lives in protocol.py.
 """
 import hashlib
 import json
 import logging
-import math
 import os
 import signal
 import sys
@@ -25,73 +25,16 @@ import time
 import paho.mqtt.client as mqtt
 import requests
 
+from cloud_client import CloudClient
 from config import Config
-from model import FEATURES, Scorer, features_of, fetch_latest, load_bytes, load_file
+from forwarder import MAX_ATTEMPTS, Forwarder          # noqa: F401  (re-exported)
+from model import FEATURES, Scorer, features_of, load_bytes, load_file
+from protocol import cloud_body, influx_lines, ts_ms_of  # noqa: F401  (re-exported)
+from protocol import hive_key_of
 from spool import Spool
 
 log = logging.getLogger("fog")
-MAX_ATTEMPTS = 20
-FEATURE_NAMES = tuple(FEATURES)
-
-
-def ts_ms_of(payload):
-    """Epoch-ms timestamp of a message; a device still on millis() uptime gets receipt time."""
-    try:
-        ts = int(payload.get("ts", 0))
-    except (TypeError, ValueError):
-        ts = 0
-    return ts if ts >= 946_684_800_000 else int(time.time() * 1000)
-
-
-def cloud_body(payload, topic):
-    """Cloud ingest envelope: {hive_key, observed_at_ms, topic, fields, fog_verdict}."""
-    return {
-        "hive_key": str(payload.get("key") or payload.get("hive")
-                        or payload.get("team") or "?"),
-        "observed_at_ms": ts_ms_of(payload),
-        "topic": topic,
-        "fields": {k: v for k, v in payload.items() if k != "fog_verdict"},
-        "fog_verdict": payload.get("fog_verdict"),
-    }
-
-
-def _escape(s):
-    return "".join("\\" + c if c in " ,=" else c for c in str(s))
-
-
-def influx_lines(payload):
-    """InfluxDB line protocol for one message (Grafana dashboard). Empty list if nothing to chart."""
-    hive = _escape(payload.get("key") or payload.get("hive") or "?")
-    ts = ts_ms_of(payload) * 1_000_000
-    lines = []
-    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)   # noqa: E731
-
-    if num(payload.get("w")):                   # sensor heartbeat
-        ti = payload.get("t_i") or []
-        fields = [f'w={payload["w"]}']
-        if len(ti) > 2 and num(ti[2]):
-            fields.append(f"t_center={ti[2]}")
-        for name, v in (("t_out", payload.get("t_o")), ("h", payload.get("h"))):
-            if num(v):
-                fields.append(f"{name}={v}")
-        lines.append(f"measurements,hive={hive} {','.join(fields)} {ts}")
-
-    f = features_of(payload)                    # an Edge window
-    if f is not None:
-        vals = [f"{n}={v}" for n, v in zip(FEATURE_NAMES, f) if math.isfinite(v)]
-        if vals:
-            lines.append(f"features,hive={hive} {','.join(vals)} {ts}")
-        v = payload.get("fog_verdict") or {}
-        if v.get("fog_cls") is not None:
-            lines.append(f'verdicts,hive={hive} edge_cls={payload.get("cls")},'
-                         f'fog_cls={v["fog_cls"]},fog_score={v["fog_score"]},'
-                         f'fog_alert={int(bool(v.get("fog_alert")))},'
-                         f'escalated={int(bool(payload.get("escalate")))} {ts}')
-
-    cls = payload.get("class") or payload.get("cls")
-    if cls not in (None, "", "0", 0):
-        lines.append(f'alerts,hive={hive} class="{_escape(cls)}" {ts}')
-    return lines
+FEATURE_NAMES = tuple(FEATURES)          # re-exported (protocol.py owns the copies used internally)
 
 
 class Fog:
@@ -99,12 +42,13 @@ class Fog:
         self.cfg = cfg
         self.scorer = Scorer(load_file(cfg.model_path))
         self.spool = Spool(cfg.sqlite_path)
+        self.cloud = CloudClient(cfg)
         self.started = time.time()
         self.stop = threading.Event()
         self.wake = threading.Event()          # set when the spool has work
-        self.retry_at = 0.0                    # monotonic time of the next Cloud attempt
-        self.fails = 0                         # consecutive failed Cloud attempts
-        self.influx_fail = False
+        self.forwarder = Forwarder(self.cloud, self.spool,
+                                   influx_url=cfg.influx_url, influx_db=cfg.influx_db,
+                                   wake=self.wake, stop=self.stop)
         self._bad_sha = None                   # last registry artifact that failed to load
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
                                   client_id=cfg.mqtt_client_id)
@@ -117,7 +61,7 @@ class Fog:
 
     # ------------------------------------------------------------------ MQTT
     def _on_connect(self, client, userdata, flags, rc, properties=None):
-        if rc != 0:
+        if getattr(rc, "value", rc) != 0:
             log.error("broker connect failed rc=%s (retrying)", rc)
             return
         client.subscribe(f"{self.cfg.team_prefix}/edge/#")
@@ -141,7 +85,7 @@ class Fog:
             return
         if not isinstance(d, dict):
             return
-        key = str(d.get("key") or d.get("hive") or "?")
+        key = hive_key_of(d)
         ts = ts_ms_of(d)
         f = features_of(d)
         if f is not None:                      # an Edge window: score it
@@ -156,93 +100,11 @@ class Fog:
     def publish(self, topic, payload, retain=False):
         self.client.publish(topic, json.dumps(payload, separators=(",", ":")), retain=retain)
 
-    # ------------------------------------------------------------- forwarding
-    def _post(self, payload, topic):
-        headers = {"X-API-Key": self.cfg.cloud_api_token} if self.cfg.cloud_api_token else {}
-        try:
-            r = requests.post(f"{self.cfg.cloud_url}/api/measurements",
-                              json=cloud_body(payload, topic), headers=headers, timeout=5)
-        except requests.RequestException as e:
-            return "retry", str(e)
-        if r.ok:
-            return "ok", ""
-        # a row the Cloud will never accept must not block the queue forever
-        if 400 <= r.status_code < 500 and r.status_code not in (401, 408, 429):
-            return "drop", f"HTTP {r.status_code} {r.text[:120]}"
-        return "retry", f"HTTP {r.status_code}"
-
-    def forward_once(self):
-        """Push every due row to the Cloud. Returns the number still waiting."""
-        rows = self.spool.due(200)
-        if not rows:
-            return 0
-        if self.cfg.influx_url:
-            self._influx(rows)
-        done, drop, failed = [], [], []
-        for row_id, topic, raw, attempts in rows:
-            try:
-                payload = json.loads(raw)
-            except ValueError:
-                drop.append(row_id)
-                continue
-            state, detail = self._post(payload, topic)
-            if state == "ok":
-                done.append(row_id)
-            elif state == "drop" or attempts + 1 >= MAX_ATTEMPTS:
-                drop.append(row_id)
-                log.error("message dropped after %d attempt(s): %s", attempts + 1, detail)
-            else:
-                failed.append((row_id, detail))
-        self.spool.remove(done + drop)
-        if failed:
-            self.spool.bump([r for r, _ in failed])
-            self.fails += 1
-            self.retry_at = time.monotonic() + min(30.0, 2.0 ** min(self.fails, 5))
-            log.warning("cloud unreachable -> %d message(s) kept in spool (%s)",
-                        len(failed), failed[0][1])
-        else:
-            self.fails = 0
-        return self.spool.pending()
-
-    def _influx(self, rows):
-        lines = []
-        for _, _, raw, _ in rows:
-            try:
-                lines += influx_lines(json.loads(raw))
-            except ValueError:
-                continue
-        if not lines:
-            return
-        try:
-            requests.post(f"{self.cfg.influx_url}/write", params={"db": self.cfg.influx_db},
-                          data="\n".join(lines), timeout=3)
-            self.influx_fail = False
-        except requests.RequestException as e:
-            if not self.influx_fail:
-                log.warning("influx write failed (dashboard only): %s", e)
-            self.influx_fail = True
-
-    def forward_loop(self):
-        while not self.stop.is_set():
-            self.wake.wait(timeout=1.0)
-            self.wake.clear()
-            pause = self.retry_at - time.monotonic()
-            if pause > 0:
-                self.stop.wait(pause)
-                continue
-            self.forward_once()
-
     # ---------------------------------------------------------------- status
     def status(self):
         bundle = self.scorer.bundle
-        cloud_ok = False
-        try:
-            r = requests.get(f"{self.cfg.cloud_url}/health", timeout=2)
-            cloud_ok = r.ok
-        except requests.RequestException:
-            pass
         return {"ts": int(time.time() * 1000), "broker": f"{self.cfg.mqtt_host}:{self.cfg.mqtt_port}",
-                "cloud_ok": cloud_ok, "spool_pending": self.spool.pending(),
+                "cloud_ok": self.cloud.health_ok(), "spool_pending": self.spool.pending(),
                 "model": "fog" if bundle else "fallback",
                 "model_source": bundle.source if bundle else None,
                 "model_sha": bundle.sha[:12] if bundle else None,
@@ -254,18 +116,14 @@ class Fog:
         """Retained MQTT heartbeat, plus the same status pushed to the Cloud UI."""
         st = self.status()
         self.publish(f"{self.cfg.team_prefix}/fog/status", st, retain=True)
-        try:
-            requests.post(f"{self.cfg.cloud_url}/api/fog/status", json=st, timeout=2,
-                          headers={"X-API-Key": self.cfg.cloud_api_token})
-        except requests.RequestException:
-            pass
+        self.cloud.push_fog_status(st)
         return st
 
     # ----------------------------------------------------------------- model
     def poll_model(self):
         """Pull the newest model from the Cloud and hot-swap it if it changed."""
         try:
-            latest = fetch_latest(self.cfg.cloud_url, self.cfg.cloud_api_token)
+            latest = self.cloud.fetch_latest_model()
         except requests.RequestException as e:
             log.warning("model pull failed (keeping current model): %s", e)
             return
@@ -303,7 +161,7 @@ class Fog:
             log.warning("no model file at %s: forwarding without scoring", self.cfg.model_path)
         self.client.connect_async(self.cfg.mqtt_host, self.cfg.mqtt_port, keepalive=60)
         self.client.loop_start()
-        threading.Thread(target=self.forward_loop, name="forwarder", daemon=True).start()
+        threading.Thread(target=self.forwarder.loop, name="forwarder", daemon=True).start()
         if self.cfg.ota_sample_ms:             # OTA-sim (spec F.5 step 4)
             self.publish(f"{self.cfg.team_prefix}/edge/commande/model",
                          {"sample_ms": self.cfg.ota_sample_ms}, retain=True)
