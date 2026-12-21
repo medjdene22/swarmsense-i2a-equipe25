@@ -19,17 +19,19 @@ import threading
 import time
 import urllib.request
 
-from models import AlertLog
+from db import SessionLocal
+from models import AlertLog, Apiary, Hive, TelegramLink
 
 BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 BOT_API_BASE = os.environ.get("TELEGRAM_API_BASE", "https://api.telegram.org").rstrip("/")
 POLL_INTERVAL_S = float(os.environ.get("TELEGRAM_POLL_INTERVAL_S", "2"))
 ALERT_DEDUPE_S = float(os.environ.get("ALERT_DEDUPE_S", "120"))
+ALERT_QUEUE_MAXSIZE = 1000
 
 _bot_username: str | None = None
 _bot_lock = threading.Lock()
 _last_alert_sent: dict[int, float] = {}        # hive id -> time of the last alert
-_alerts: queue.Queue = queue.Queue(maxsize=1000)
+_alerts: queue.Queue = queue.Queue(maxsize=ALERT_QUEUE_MAXSIZE)
 
 
 def tg_api(method, payload=None, timeout=15):
@@ -56,8 +58,6 @@ def bot_username():
 
 
 def _handle_command(db, chat_id, username, text):
-    from models import Apiary, TelegramLink   # local: avoid import cycle at startup
-
     parts = text.strip().split()
     if not parts:
         return "Send /help to see commands."
@@ -88,8 +88,6 @@ def _handle_command(db, chat_id, username, text):
 
 
 def poller_loop():
-    from db import SessionLocal
-
     offset, backoff = None, 1.0
     print("[cloud/telegram] poller started", flush=True)
     while True:
@@ -130,18 +128,15 @@ def poller_loop():
 
 def alert_loop():
     """Send queued alerts. Items: (hive_id, hive_key, cls, message)."""
-    from db import SessionLocal
-    from models import Hive
-
     while True:
         hive_id, hive_key, cls, message = _alerts.get()
         try:
+            now = time.time()
+            if now - _last_alert_sent.get(hive_id, 0) < ALERT_DEDUPE_S:
+                continue
+            _last_alert_sent[hive_id] = now
             db = SessionLocal()
             try:
-                now = time.time()
-                if now - _last_alert_sent.get(hive_id, 0) < ALERT_DEDUPE_S:
-                    continue
-                _last_alert_sent[hive_id] = now
                 hive = db.get(Hive, hive_id)
                 apiary = hive.apiary if hive else None
                 text = (f"SwarmSense ALERT\nApiary: {apiary.name}\nHive: {hive_key}\n{message}"
