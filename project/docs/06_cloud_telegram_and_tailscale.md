@@ -25,8 +25,8 @@ password is configured — `deploy/deploy.sh` generates/appends one in the
 server `.env`. With login disabled, reads stay public and writes follow
 the old token-only rule (local dev). The Fog keeps using `X-API-Key`.
 
-The Overview page shows status pills (Fog online/offline with spool and
-model, Telegram, drift), KPI tiles, a hive picker with four charts
+The Overview page shows KPI tiles (incl. Fog online/offline), a hive
+picker with four charts
 (weight, brood-nest and outside temperature, humidity, Fog score with the
 alert-threshold line; hover crosshair/tooltip, legend toggles) and
 vertical markers where the Fog alerted, plus the latest-alerts preview.

@@ -99,7 +99,7 @@ need token-or-session (open only when neither is configured). `GET /health`
 and the static assets stay public; the HTML pages redirect to `/login`
 when login is enabled and there is no session.
 
-### Public (read-only, gated by login when enabled)
+### Reads (login/token when enabled)
 
 | Method and path | Returns |
 |---|---|
@@ -187,7 +187,7 @@ Multi-page, no build step (`static/`, shared `assets/app.css` +
 `assets/common.js` with the header/nav/auth guard); `/ui` remains as an
 alias of `/`:
 
-* `/` **Overview** — KPIs, status pills, hive picker with four charts
+* `/` **Overview** — KPIs (incl. Fog status), hive picker with four charts
   (hover crosshair + tooltip, clickable legend toggles, alert-threshold
   line) and the latest-alerts preview; refreshes every 5 s. The latest
   verdict line shows Edge trees abnormal / handed to the Fog and

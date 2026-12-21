@@ -26,7 +26,7 @@ The server has no IP of its own: a forwarder maps four public ports of
 
 | Public | Container | Service | Reachable from |
 |---|---|---|---|
-| `9484` | 4000 | Cloud dashboard + API | Internet |
+| `9484` | 4000 | Cloud dashboard + API (login required; admin in the server `.env`) | Internet |
 | `9131` | 4001 | Grafana (view-only, no login) | Internet |
 | `9437` | 4002 | Node-RED dashboard (editor disabled) | Internet |
 | `9521` | 8883 | MQTT over TLS (Edge nodes, private CA) | Internet |

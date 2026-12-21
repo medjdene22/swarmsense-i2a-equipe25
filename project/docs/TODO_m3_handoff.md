@@ -3,6 +3,29 @@
 Branch `m3-hardening` pushed to origin (branch only; `main` untouched,
 per team decision) — `docs/07_...md` is the submission checklist.
 
+## 0. Done on 2026-12-21 (post-M3, deployed on the server)
+
+- **Cloud login auth**: username/password sessions (PBKDF2, throttled)
+  alongside the unchanged `X-API-Key` machine token; reads gated only
+  when login is enabled. Server admin credentials were appended to
+  `/opt/swarmsense/.env` by `deploy.sh` (`CLOUD_ADMIN_*`).
+- **Multi-page Cloud UI** (Overview/Alerts/Apiaries/Models/Login, shared
+  header/assets), chart hover crosshair/tooltip + legend toggles, then
+  a header redesign (logo chip, nav, fog status dot; pills removed,
+  Fog status is now a KPI tile). The X-API-Key token was removed from
+  the UI entirely (session cookie only; token remains for Fog/scripts).
+- **Grafana fixed** (structured queries + explicit datasource uid +
+  line style with spanNulls) and **Node-RED dashboard fixed**
+  (`ui_group` width 12; sqlite table creation in `render.js`).
+- **Fog/Cloud code refactors** (Cloud split into config/state/routes_*;
+  Fog split into protocol/cloud_client/forwarder) — behavior unchanged,
+  e2e 29/29 + telegram 17/17.
+- A Wokwi pacing experiment (10-bit probes, DHT caching, OTA
+  `sample_ms=100`) briefly produced a first verdict in 379 ms, then was
+  **reverted the same day** at the team's request (`9eaccda`); the
+  retained OTA was cleared. Firmware, log and docs are back to the
+  state described in §1 item 6 below.
+
 ## 1. Done on 2026-12-19
 
 1. **M3 PDF regenerated** (`docs/milestone3_submission.pdf`); lists

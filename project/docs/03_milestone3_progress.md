@@ -1,5 +1,13 @@
 # Milestone 3 — AI pipeline and operational MQTT chain (progress report)
 
+> **Post-M3 changes (2026-12-21, not part of this report's evidence):**
+> web-UI login (username/password sessions alongside the API token),
+> multi-page Cloud UI, header redesign, Grafana structured-query fix,
+> Node-RED group-width fix, and Fog/Cloud code refactors were deployed
+> after this report was written. Access rules in §2 below describe the
+> 2026-12-19 submission state; current behaviour is documented in
+> `cloud/README.md`.
+
 **Status (2026-12-19):** the chain Edge → MQTT/TLS → Fog → REST → PostgreSQL →
 dashboard/Telegram runs end to end and is deployed on the project server. The
 Fog and Edge models were retrained and their decision thresholds set by one
