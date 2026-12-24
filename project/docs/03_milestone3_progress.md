@@ -3,7 +3,8 @@
 > **Post-M3 changes (2026-12-21, not part of this report's evidence):**
 > web-UI login (username/password sessions alongside the API token),
 > multi-page Cloud UI, header redesign, Grafana structured-query fix,
-> Node-RED group-width fix, and Fog/Cloud code refactors were deployed
+> Node-RED group-width fix, Fog/Cloud code refactors, and a simplified
+> build-on-server `deploy.sh` (all services via the one compose file) were deployed
 > after this report was written. Access rules in §2 below describe the
 > 2026-12-19 submission state; current behaviour is documented in
 > `cloud/README.md`.

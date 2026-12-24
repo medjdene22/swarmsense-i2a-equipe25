@@ -1,7 +1,7 @@
 FROM python:3.14-slim
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir --timeout 300 --retries 5 -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip pip install --timeout 300 --retries 5 -r requirements.txt
 COPY *.py ./
 COPY static ./static
 EXPOSE 8000

@@ -9,15 +9,15 @@ laptop                                   server (/opt/swarmsense)
 deploy/deploy.sh      --rsync-->         docker-compose.yml, fog/, cloud/, deploy/
                         ssh -->          .env  (secrets, mode 600, first run only)
                                           secrets/mosquitto/  (private CA + broker cert)
-docker build (fog, cloud, nodered)  --docker save | ssh docker load-->
-                                        docker compose -p swarmsense-m3 up -d
+                        ssh: docker compose -p swarmsense-m3 up -d --build
+                                        (all images built on the server)
 deploy/secrets/ca.crt  <--rsync--        secrets/mosquitto/ca.crt (public part)
 ```
 
-The three application images are built on the laptop and shipped as files:
-building them on the server stalled on package downloads during the first
-deployment. An image already present on the server is skipped. `--build-on-server`
-forces the old behaviour.
+Everything — the three application images (fog, cloud, nodered) included —
+is built and run by the one compose file on the server. The script is a
+thin wrapper: sync sources, ensure secrets/certificates exist (first run),
+`docker compose up -d --build`, wait for the Cloud health check.
 
 ## Public endpoints
 
@@ -45,7 +45,7 @@ The server has no IP of its own: a forwarder maps four public ports of
 ## First run and updates
 
 ```bash
-bash deploy/deploy.sh             # sync, first-run secrets and certificates, ship images, start
+bash deploy/deploy.sh             # sync, first-run secrets and certificates, build on the server, start
 ```
 
 The first run writes `/opt/swarmsense/.env` with fresh random passwords for

@@ -1,44 +1,31 @@
 #!/usr/bin/env bash
 # Deploy SwarmSense (Fog + Cloud) to the project server over SSH.
 #
-#   deploy/deploy.sh                    sync, secrets (first run), start the stack
-#   deploy/deploy.sh --build-on-server  build the images on the server instead
+#   bash deploy/deploy.sh        sync code, build images ON the server, start the stack
 #
-# What it does
-#   1. rsync the project (code only: no data, no .env, no build output)
-#   2. on first run, create /opt/swarmsense/.env on the server with fresh
-#      random secrets (never printed here); the Telegram bot token is copied
-#      from the local cloud/.env if present
-#   3. on first run, generate the private CA + broker certificate (gen-certs.sh)
-#      and fetch the public ca.crt for local tools
-#   4. build the three application images here (fog, cloud, nodered) and ship
-#      them with docker save | ssh docker load -- an image that is already on
-#      the server is skipped. Building on the server depends on PyPI and npm
-#      from that host, which stalled on the first deployment.
-#   5. docker compose up -d and wait for /health
+# Everything runs through docker compose on the server (project/docker-compose.yml):
+# the script only syncs the sources, makes sure the server has its secrets
+# (.env + certificates, first run only — never regenerated afterwards), then
+# `docker compose up -d --build` builds fog/cloud/nodered there and (re)starts
+# all seven services. Data volumes and the model registry are preserved.
 #
-# Needs: SSH_TARGET and SSH_PORT in deploy/target.env (git-ignored) or in the
-# environment. The generated passwords (Grafana, Node-RED, API token, MQTT)
-# live only in the server's .env:  ssh -p $SSH_PORT $SSH_TARGET cat /opt/swarmsense/.env
+# Needs: SSH_TARGET and SSH_PORT in deploy/target.env (git-ignored) or the
+# environment. All server secrets live only in /opt/swarmsense/.env (mode 600):
+#   ssh -p $SSH_PORT $SSH_TARGET cat /opt/swarmsense/.env
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PROJECT="$(dirname "$HERE")"
-# SSH target lives in deploy/target.env (git-ignored) or the environment, never here
 [ -f "$HERE/target.env" ] && . "$HERE/target.env"
 : "${SSH_TARGET:?set SSH_TARGET=user@host in deploy/target.env or the environment}"
 : "${SSH_PORT:?set SSH_PORT in deploy/target.env or the environment}"
 REMOTE_DIR="${REMOTE_DIR:-/opt/swarmsense}"
 PUBLIC_HOST="${PUBLIC_HOST:-ssh.alpha.openscaler.net}"
 PROJECT_NAME="${PROJECT_NAME:-swarmsense-m3}"
-BUILD_ON_SERVER=0
-[ "${1:-}" = "--build-on-server" ] && BUILD_ON_SERVER=1
 
 SSH=(ssh -o BatchMode=yes -p "$SSH_PORT" "$SSH_TARGET")
 RSYNC_SSH="ssh -o BatchMode=yes -p $SSH_PORT"
-SECRETS="$HERE/secrets"
-mkdir -p "$SECRETS"
-chmod 700 "$SECRETS"
+mkdir -p "$HERE/secrets" && chmod 700 "$HERE/secrets"
 
 echo "== 1. sync code -> $SSH_TARGET:$REMOTE_DIR"
 "${SSH[@]}" "mkdir -p '$REMOTE_DIR/cloud/models' '$REMOTE_DIR/secrets' '$REMOTE_DIR/logs'"
@@ -46,12 +33,14 @@ rsync -az --delete --exclude '__pycache__' --exclude '.pio' --exclude '.env' \
       --exclude '*.db' \
       -e "$RSYNC_SSH" \
       "$PROJECT/docker-compose.yml" "$PROJECT/.env.example" "$SSH_TARGET:$REMOTE_DIR/"
-for d in fog cloud; do
-  rsync -az --delete --exclude '__pycache__' --exclude '.env' --exclude '*.db' --exclude '*.joblib' \
+for d in fog cloud deploy; do
+  rsync -az --delete --exclude '__pycache__' --exclude '.env' --exclude '*.db' \
+        --exclude 'secrets' --exclude 'target.env' \
         -e "$RSYNC_SSH" "$PROJECT/$d/" "$SSH_TARGET:$REMOTE_DIR/$d/"
 done
-rsync -az --delete --exclude 'secrets' --exclude 'target.env' -e "$RSYNC_SSH" "$PROJECT/deploy/" "$SSH_TARGET:$REMOTE_DIR/deploy/"
-# the Fog model: shipped with the Fog image and published to the Cloud registry
+# the Fog model ships with the Fog image (build context) and the Cloud registry;
+# *.joblib is excluded from the rsync above, so copy it explicitly
+rsync -az -e "$RSYNC_SSH" "$PROJECT/fog/fog/model_fog.joblib" "$SSH_TARGET:$REMOTE_DIR/fog/fog/"
 rsync -az -e "$RSYNC_SSH" "$PROJECT/fog/fog/model_fog.joblib" "$SSH_TARGET:$REMOTE_DIR/cloud/models/"
 
 if ! "${SSH[@]}" "test -f '$REMOTE_DIR/.env'"; then
@@ -120,29 +109,11 @@ if ! "${SSH[@]}" "test -f '$REMOTE_DIR/secrets/mosquitto/ca.crt'"; then
   echo "== 3. first run: private CA + broker certificate"
   "${SSH[@]}" "sh '$REMOTE_DIR/deploy/gen-certs.sh' '$REMOTE_DIR/secrets/mosquitto' '$PUBLIC_HOST'"
 fi
-rsync -az -e "$RSYNC_SSH" "$SSH_TARGET:$REMOTE_DIR/secrets/mosquitto/ca.crt" "$SECRETS/ca.crt"
-chmod 644 "$SECRETS/ca.crt"
+rsync -az -e "$RSYNC_SSH" "$SSH_TARGET:$REMOTE_DIR/secrets/mosquitto/ca.crt" "$HERE/secrets/ca.crt"
+chmod 644 "$HERE/secrets/ca.crt"
 
-if [ "$BUILD_ON_SERVER" = 1 ]; then
-  echo "== 4. images built on the server"
-  "${SSH[@]}" "cd '$REMOTE_DIR' && docker compose -p '$PROJECT_NAME' build 2>&1 | tail -5"
-else
-  echo "== 4. images built here, shipped to the server"
-  for svc in fog cloud nodered; do
-    image="$PROJECT_NAME-$svc"
-    (cd "$PROJECT" && docker compose -p "$PROJECT_NAME" build -q "$svc")
-    id="$(docker image inspect -f '{{.Id}}' "$image")"
-    if "${SSH[@]}" "docker image inspect -f '{{.Id}}' '$id' >/dev/null 2>&1"; then
-      echo "   $image: already on the server"
-    else
-      echo "   $image: sending $(docker image inspect -f '{{.Size}}' "$image" | numfmt --to=iec | tr -d ' ')..." >&2
-      docker save "$image" | gzip -1 | "${SSH[@]}" "gunzip | docker load >/dev/null"
-    fi
-  done
-fi
-
-echo "== 5. docker compose up (project $PROJECT_NAME)"
-"${SSH[@]}" "cd '$REMOTE_DIR' && docker compose -p '$PROJECT_NAME' up -d --remove-orphans 2>&1 | tail -15"
+echo "== 4. build + start the stack on the server (docker compose)"
+"${SSH[@]}" "cd '$REMOTE_DIR' && docker compose -p '$PROJECT_NAME' up -d --build --remove-orphans 2>&1 | tail -20"
 echo "== waiting for the Cloud"
 for _ in $(seq 1 60); do
   if "${SSH[@]}" "curl -fsS -m 3 http://127.0.0.1:4000/health" 2>/dev/null; then echo; break; fi
@@ -152,7 +123,7 @@ done
 cat <<EOF
 
 public endpoints
-  Cloud dashboard + API   http://$PUBLIC_HOST:9484
+  Cloud dashboard + API   http://$PUBLIC_HOST:9484   (login required)
   Grafana                 http://$PUBLIC_HOST:9131   (view-only, no login; admin password in the server .env)
   Node-RED dashboard      http://$PUBLIC_HOST:9437/ui   (editor disabled: no NODERED_ADMIN_PASSWORD set)
   MQTT over TLS           $PUBLIC_HOST:9521   (CA pinned: deploy/secrets/ca.crt)

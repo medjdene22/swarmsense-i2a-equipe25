@@ -1,0 +1,21 @@
+== SwarmSense broker security test ==
+# date:   2026-12-24 12:14:21 UTC
+# target: ssh.alpha.openscaler.net:9521 (MQTT over TLS)
+
+== T1. TLS on the public port, certificate signed by the private CA
+[PASS] T1 TLS handshake verified against the pinned CA
+         subject=CN=ssh.alpha.openscaler.net
+         issuer=CN=SwarmSense Private CA
+         New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+         Protocol: TLSv1.3
+
+== A1-A4. Authentication and topic ACL
+[PASS] A1 anonymous login refused — CONNACK rc=135 (5 = not authorised)
+[PASS] A2 edge25 can publish edge/#
+[PASS] A3 edge25 CANNOT publish fog/verdict — refused by the ACL
+[PASS] A4 fog25 can publish fog/verdict
+
+== T5. Plain MQTT (1885) must not be reachable from outside
+[PASS] T5 port 1885 is not reachable from outside
+
+== 6 of 6 checks passed ==

@@ -3,6 +3,6 @@ FROM python:3.14-slim
 # the Fog model is a joblib pickle, which is not portable across versions.
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir --timeout 300 --retries 5 -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip pip install --timeout 300 --retries 5 -r requirements.txt
 COPY *.py model_fog.joblib* ./
 CMD ["python", "service.py"]
