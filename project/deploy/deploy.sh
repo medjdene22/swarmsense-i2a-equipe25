@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Deploy SwarmSense (Fog + Cloud) to the project server over SSH.
 #
-#   bash deploy/deploy.sh        sync code, build images ON the server, start the stack
+#   bash deploy/deploy.sh [all|fog|cloud]
+#                                sync code, build images ON the server, start the stack
+#                                (default: all — Fog + Cloud combined; fog/cloud:
+#                                redeploy only that half of the same stack)
 #
 # Everything runs through docker compose on the server (project/docker-compose.yml):
 # the script only syncs the sources, makes sure the server has its secrets
@@ -22,6 +25,13 @@ PROJECT="$(dirname "$HERE")"
 REMOTE_DIR="${REMOTE_DIR:-/opt/swarmsense}"
 PUBLIC_HOST="${PUBLIC_HOST:-ssh.alpha.openscaler.net}"
 PROJECT_NAME="${PROJECT_NAME:-swarmsense-m3}"
+TARGET="${1:-all}"
+case "$TARGET" in
+  all)   COMPOSE_FILES=""; ORPHANS="--remove-orphans" ;;
+  fog)   COMPOSE_FILES="-f fog/docker-compose.yml --env-file .env"; ORPHANS="" ;;
+  cloud) COMPOSE_FILES="-f cloud/docker-compose.yml --env-file .env"; ORPHANS="" ;;
+  *) echo "usage: deploy.sh [all|fog|cloud]"; exit 2 ;;
+esac
 
 SSH=(ssh -o BatchMode=yes -p "$SSH_PORT" "$SSH_TARGET")
 RSYNC_SSH="ssh -o BatchMode=yes -p $SSH_PORT"
@@ -67,7 +77,7 @@ INFLUX_PORT=18086
 
 # broker with TLS
 MQTT_TLS_ENABLED=1
-MQTT_CERT_DIR=./secrets/mosquitto
+MQTT_CERT_DIR=$REMOTE_DIR/secrets/mosquitto
 MQTT_PUBLIC_HOST=$PUBLIC_HOST
 MQTT_PUBLIC_PORT_FORWARDED=9521
 MOSQUITTO_EDGE_PASSWORD=$(rand)
@@ -105,6 +115,11 @@ if ! "${SSH[@]}" "grep -q '^CLOUD_ADMIN_PASSWORD=.' '$REMOTE_DIR/.env'"; then
   "${SSH[@]}" "printf 'CLOUD_ADMIN_USER=admin\nCLOUD_ADMIN_PASSWORD=%s\nCLOUD_COOKIE_SECURE=0\n' \"\$(openssl rand -hex 18)\" >> '$REMOTE_DIR/.env'"
 fi
 
+# The cert dir is referenced from fog/docker-compose.yml, whose relative
+# paths resolve inside fog/ — hence an absolute path on the server
+# (migrates the older ./secrets/mosquitto value once).
+"${SSH[@]}" "grep -q '^MQTT_CERT_DIR=\\.\\/secrets' '$REMOTE_DIR/.env' && sed -i \"s|^MQTT_CERT_DIR=.*|MQTT_CERT_DIR=$REMOTE_DIR/secrets/mosquitto|\" '$REMOTE_DIR/.env' || true"
+
 if ! "${SSH[@]}" "test -f '$REMOTE_DIR/secrets/mosquitto/ca.crt'"; then
   echo "== 3. first run: private CA + broker certificate"
   "${SSH[@]}" "sh '$REMOTE_DIR/deploy/gen-certs.sh' '$REMOTE_DIR/secrets/mosquitto' '$PUBLIC_HOST'"
@@ -112,8 +127,8 @@ fi
 rsync -az -e "$RSYNC_SSH" "$SSH_TARGET:$REMOTE_DIR/secrets/mosquitto/ca.crt" "$HERE/secrets/ca.crt"
 chmod 644 "$HERE/secrets/ca.crt"
 
-echo "== 4. build + start the stack on the server (docker compose)"
-"${SSH[@]}" "cd '$REMOTE_DIR' && docker compose -p '$PROJECT_NAME' up -d --build --remove-orphans 2>&1 | tail -20"
+echo "== 4. build + start the $TARGET stack on the server (docker compose)"
+"${SSH[@]}" "cd '$REMOTE_DIR' && docker compose -p '$PROJECT_NAME' $COMPOSE_FILES up -d --build $ORPHANS 2>&1 | tail -20"
 echo "== waiting for the Cloud"
 for _ in $(seq 1 60); do
   if "${SSH[@]}" "curl -fsS -m 3 http://127.0.0.1:4000/health" 2>/dev/null; then echo; break; fi

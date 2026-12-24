@@ -45,8 +45,15 @@ The server has no IP of its own: a forwarder maps four public ports of
 ## First run and updates
 
 ```bash
-bash deploy/deploy.sh             # sync, first-run secrets and certificates, build on the server, start
+bash deploy/deploy.sh             # all: sync, first-run secrets/certificates, build on the server, start
+bash deploy/deploy.sh fog         # redeploy only the Fog half (broker, dashboards, fog service)
+bash deploy/deploy.sh cloud       # redeploy only the Cloud half (db + cloud)
 ```
+
+The subset modes use the same project name, volumes and network, so they
+restart only their own services; the other half keeps running untouched.
+A Fog on a *separate host* uses `fog/docker-compose.yml` standalone —
+see `fog/README.md` ("Deploying the Fog alone").
 
 The first run writes `/opt/swarmsense/.env` with fresh random passwords for
 PostgreSQL, the Cloud API, Grafana, Node-RED and the two MQTT accounts, and

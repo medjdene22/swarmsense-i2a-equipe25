@@ -89,7 +89,32 @@ reads everything, Node-RED reads. With `MQTT_TLS_ENABLED=1` the listener on
   start. Without `NODERED_ADMIN_PASSWORD` the editor is disabled and only the
   dashboard is served.
 
-## Running the service alone
+## Deploying the Fog alone (independent host)
+
+`fog/docker-compose.yml` is the complete Fog stack (broker, dashboards,
+InfluxDB, fog service) and runs **without the Cloud**: the fog service
+works from its bundled model and spools every message locally until the
+Cloud accepts it. Point it at the deployed Cloud to enable forwarding
+and model pulls:
+
+```bash
+# on the Fog host, in a directory containing this fog/ tree:
+cp ../.env.example .env          # then adapt: ports, passwords,
+                                 # CLOUD_URL=http://<cloud-host>:9484
+                                 # CLOUD_API_TOKEN=<the Cloud's token>
+docker compose -f fog/docker-compose.yml --env-file .env up -d --build
+# or, with fog/ as the working directory:
+docker compose up -d --build
+```
+
+TLS towards the Edge needs `ca.crt`/`server.crt`/`server.key` in
+`MQTT_CERT_DIR` (default `./mosquitto/certs` relative to `fog/`;
+`deploy/gen-certs.sh` in the repo creates them) with
+`MQTT_TLS_ENABLED=1`, and the Edge `config.h` pins that CA. The combined
+single-host stack (root `docker-compose.yml`, which includes this file
+and `cloud/docker-compose.yml`) remains the default deployment.
+
+## Running the service alone (no Docker)
 
 ```bash
 cd fog/fog && pip install -r requirements.txt

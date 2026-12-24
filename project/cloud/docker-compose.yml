@@ -1,0 +1,53 @@
+# SwarmSense — Cloud stack (standalone-deployable).
+#
+#   docker compose -f cloud/docker-compose.yml --env-file .env up -d --build
+#
+# PostgreSQL + the Cloud API/UI (incl. Telegram bot, drift monitor, model
+# registry). The Fog reaches it at CLOUD_URL (see fog/docker-compose.yml);
+# the combined single-host stack is the root docker-compose.yml, which
+# includes this file.
+
+services:
+  # -------------------------------------------------------------- Cloud: database
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-swarmsense}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-swarmsense}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-swarmsense} -d ${POSTGRES_DB:-swarmsense}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # ------------------------------------------------------------- Cloud: API + UI
+  cloud:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-swarmsense}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-swarmsense}
+      CLOUD_API_TOKEN: ${CLOUD_API_TOKEN:-}
+      CLOUD_ADMIN_USER: ${CLOUD_ADMIN_USER:-admin}
+      CLOUD_ADMIN_PASSWORD: ${CLOUD_ADMIN_PASSWORD:-}
+      CLOUD_ADMIN_PASSWORD_HASH: ${CLOUD_ADMIN_PASSWORD_HASH:-}
+      CLOUD_COOKIE_SECURE: ${CLOUD_COOKIE_SECURE:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      MODEL_DIR: /app/models
+    ports:
+      - "${CLOUD_HTTP_PORT:-8000}:8000"
+    volumes:
+      # model registry: gets fog/fog/model_fog.joblib (published as v1 on first
+      # start) and reference_stats.json; uploads land here too
+      - ./models:/app/models
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
